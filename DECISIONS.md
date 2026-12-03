@@ -12,6 +12,21 @@ Design amendments (changes to design/DESIGN.md content) are labelled AMD-n and r
 - 2026-12-03 · IMP-3 · Forecasting framework, Chronos-2 package and local LLM runtime are not installed yet; they are chosen in Stage 1 under DESIGN.md §14 item 8 (pinned versions and MPS support). · pending
 - 2026-12-03 · IMP-4 · Licences: MIT for code (LICENSE); CC BY 4.0 for documentation, design/pre-registration files, figures and tables (LICENSE-CC-BY-4.0.txt, official legal code text fetched from creativecommons.org/licenses/by/4.0/legalcode.txt on 2026-12-03). Datasets excluded. · approved by user 2026-12-03
 - 2026-12-03 · GATE-0 · Stage 0 approved by user.
+- 2026-12-03 · IMP-5 · Bitbrains source: https://atlarge-research.com/gwa-traces/gwa_t_12_rnd.zip (original gwa.ewi.tudelft.nl host no longer resolves). SHA-256 in docs/data_sources.md. Only Rnd downloaded (fastStorage not used by the design).
+- 2026-12-03 · IMP-6 · Cohort hash: int(SHA-256("<corpus>:<vm_id>")), ascending, among eligible VMs. Tested (tests/test_data.py). Bitbrains assignment in cohorts/bitbrains_cohorts.json is PROVISIONAL until AMD-P2/P3 are decided.
+- 2026-12-03 · IMP-7 · 5-minute grid: nearest-slot assignment, exact duplicates dropped, conflicting duplicates keep first, no interpolation (so any interval > 450 s leaves empty slots). Tested.
 
 ## Amendments
-(none)
+Proposed in Stage 1 (2026-12-03), awaiting decision. None applied.
+
+- AMD-P1 · Bitbrains span is 1 Jul – 29 Sep 2013 local (91 days), not Aug–Sep. Use all of it: day 1 = 1 Jul; hold-out = days 85–91 (23–29 Sep); R1 refits at end of days 14, 21, …, 84 = 11 versions (first refit at day 14, as for Azure). Floor versions: 1st, 6th, 11th.
+- AMD-P2 · Bitbrains eligibility is undefined in §1. Proposal: mirror Azure — present from day 1 to day 91 and ≥ 95% of 5-min slots observed; development = 50 lowest-hash ELIGIBLE VMs. Count: 403 eligible (raw).
+- AMD-P3 · Cleaning rule: the EAAI rule text is needed (this project may not read the EAAI manuscript). Options for zero-capacity rows and CPU% > 100 rows depend on it; eligibility becomes 403 / 359 / 340.
+- AMD-P4 · Time zone: Bitbrains calendar features, days and probe hours in Europe/Amsterdam local time (data are aligned to local midnight). Azure: reference fixed after download (§14.3).
+- AMD-P5 · Target vs sequence models: the target is a scalar (p95 of next 288 five-minute values); DLinear/PatchTST/N-BEATS/TFT/iTransformer/Chronos-2 are sequence forecasters. Proposal: each deep model keeps its backbone with a direct scalar head trained on the target; Chronos-2 fine-tuned on the hourly p95 series, prediction = max of its 24 hourly median forecasts — needs a decision.
+- AMD-P6 · Static attributes change within VMs (cores: 99 VMs; memory: 340 VMs). Proposal: per-VM mode over days 1–7, frozen.
+- AMD-P7 · Class-target warm-up undefined. Proposal: days 1–7.
+- AMD-P8 · Missing inputs undefined. Proposal: an hourly aggregate needs ≥ 6 of 12 slots; origins with > 10% missing input hours excluded; remaining missing hours forward-filled (backward at the window start).
+- AMD-P9 · Memory target unit. Proposal: usage as % of provisioned memory.
+- AMD-P10 · Memorisation probe definition. Proposal: Chronos-2 zero-shot, 24 h hourly-mean forecasts at the primary probe origins of development VMs; perturbed copy = context with a random circular time-shift within the 168 h window plus N(0, 0.05·sd) noise; scored against the original future; flag if (MAE_perturbed − MAE_original)/MAE_perturbed ≥ 0.10.
+- AMD-P11 · Pilot only: background B comes from development VMs, which are also the pilot's evaluated VMs (B is disjoint only in the confirmatory run). Proposal: accept and note it.

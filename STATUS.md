@@ -2,7 +2,7 @@
 
 Updated: 2026-12-03
 
-**Current stage:** Stage 0 approved 2026-12-03. Stage 1 (pre-freeze checks) not started.
+**Current stage:** Stage 1 — pre-freeze checks, partial. Waiting on: Azure download OK, EAAI cleaning rule text, amendment decisions AMD-P1…P11.
 
 ## Done
 - SSD checked: /Volumes/SAMSUNG mounted, APFS, writable, ~690 GiB free.
@@ -12,8 +12,10 @@ Updated: 2026-12-03
 - Licences added (MIT code, CC BY 4.0 docs/figures/tables).
 - CLAUDE.md, STATUS.md, DECISIONS.md, AI_USE_LOG.md created; design/DESIGN.md committed unchanged.
 
+- Stage 1: Bitbrains downloaded (SHA-256 recorded) and profiled; provisional cohorts (50 dev / 353 conf); Azure sized (167 GB); Chronos-2 Table 6 checked; LLM candidates; MPS checks. Details: docs/stage1_report.md.
+
 ## Blocked / risks
 - Internal disk: only ~2.3 GiB free, and swap is already 5.5 GB. Swap lives on the internal disk and grows under memory pressure; long runs could fill the disk. User action suggested before Stage 2.
 
 ## Next action
-Stage 1 — pre-freeze checks (DESIGN.md §14), starting with the Bitbrains download.
+After decisions: download Azure, profile eligibility/timestamps/buckets, run memorisation probe, finalise cohorts and data-prep (cleaning) code. Then Stage 1 report and gate.

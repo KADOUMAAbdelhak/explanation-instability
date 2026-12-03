@@ -1,0 +1,53 @@
+# Stage 1 — pre-freeze checks (DESIGN.md §14): findings
+
+Date: 2026-12-03. Status: partial (Azure download awaiting approval). Scripts in `scripts/stage1/`; outputs in `data/interim/` (SSD).
+No model fitting, attribution or result inspection on any Bitbrains VM. Chronos-2 and neuralforecast checks used synthetic series only.
+
+## §14.1 Bitbrains Rnd duration, VMs, gaps, invalid rows
+Scripts: `profile_bitbrains.py`, `bitbrains_gaps.py`, `assign_bitbrains_cohorts.py`, `bitbrains_invalid_detail.py`.
+
+- 500 VMs, 12,496,728 rows. Same 500 VM IDs in each monthly folder.
+- Span: 2013-06-30 22:03:24 UTC → 2013-09-29 21:59:50 UTC = **1 Jul 00:03 – 29 Sep 23:59 Europe/Amsterdam (CEST)**, 91 local days. The design says "Aug–Sep 2013"; the trace is **July–September**.
+- Files are aligned to local midnight; timestamps are Unix seconds (header says ms).
+- Cohort-wide outages (<50% of VMs reporting): 16 Jul 15:00 – 17 Jul 20:00 local (30 h, min 7%); **31 Jul and 31 Aug missing entirely** (each monthly file stops at day 30); 30 Sep absent (trace ends).
+- Median sampling interval 300 s. Every VM has gaps > 450 s (12,237 gaps total), mostly the shared outages above.
+- VM presence: 425 start on day 1; 480 report on the last day; 405 both. Of those, 403 have ≥ 95% of the 26,208 five-minute slots observed (coverage max 97.5% because of shared outages).
+- Duplicates: 168,359 duplicated timestamps in 49 VMs, all within one monthly file; 167,391 groups are exact duplicate rows, 109 conflict.
+- Candidate invalid rows (counted only; the authoritative rule is the EAAI rule, see AMD-P3):
+  - CPU% > 100: 221,529 rows, 85 VMs; median 103.4%, p99 105.4%, max 182.1%. CPU% = 100·MHz/capacity exactly in all rows.
+  - Zero CPU or memory capacity: 535,550 rows, 95 VMs; 448,458 of them are all-zero (no usage either).
+  - Memory usage > provisioned: 50,860 rows, 128 VMs.
+  - No NaN, no negative values.
+- Static attributes are not static: core count changes in 99 VMs, memory capacity in 340 VMs.
+- Eligibility count depends on cleaning: 403 (raw), 359 (zero-capacity rows treated as missing), 340 (all candidate invalid rows treated as missing).
+- R1 versions (with AMD-P1): hold-out = last 7 full days (23–29 Sep, days 85–91); weekly refits at end of days 14, 21, …, 84 → **11 versions** (design: "about 10").
+
+## §14.2 Bitbrains citation
+Shen, van Beek, Iosup, CCGrid 2015, doi:10.1109/CCGrid.2015.60 (Crossref-verified). The archive's own acknowledgement wording is not retrievable (host down). See docs/data_sources.md.
+
+## §14.3–14.5 Azure V2
+File list and sizes done (167.01 GB, 206 files; see docs/data_sources.md). Licence CC BY 4.0; citation Resource Central SOSP'17 (verified). Eligible VM count, timestamp reference and bucket definitions require the download.
+
+## §14.6 Chronos-2 pretraining data
+- Verified from the paper PDF (arXiv 2510.15821), Table 6 "Real univariate datasets used for pretraining Chronos-2": contains **Alibaba Cluster Trace (2018), Azure VM Traces (2017), Borg Cluster Data (2011)** (Cloud Ops, 5 min/1 h, 100,000 series each, via Woo et al. 2023). **No Bitbrains entry.**
+- §5.1 of the paper: no overlap with GIFT-Eval test portions; "partial overlap with the training portions of some GIFT-Eval datasets". GIFT-Eval uses Bitbrains (Rnd, fastStorage) as evaluation datasets.
+- Azure VM Traces 2017 = Azure Public Dataset V1, not V2 (2019) used here, but same provider and trace pipeline. Memorisation probe: not run yet (AMD-P10).
+- Package: chronos-forecasting 2.3.2; model amazon/chronos-2 (119,477,664 params, Apache-2.0). Loads and predicts on MPS; `Chronos2Pipeline.fit` (full or LoRA fine-tuning) ran 5 steps on MPS (smoke test, synthetic data).
+
+## §14.7 Local ~8B LLMs (Hugging Face metadata, 2026-12-03)
+| Model | Licence | Created |
+|---|---|---|
+| Qwen/Qwen3.5-9B | Apache-2.0 | 2026-02-27 |
+| ibm-granite/granite-4.2-8b | Apache-2.0 | 2026-08-07 |
+| mistralai/Ministral-3-8B-Instruct-2512 | Apache-2.0 | 2025-10-31 |
+| allenai/Olmo-3-7B-Instruct | Apache-2.0 | 2025-11-19 |
+| meta-llama/Llama-3.1-8B-Instruct | Llama 3.1 Community | 2024-07-18 |
+| google/gemma-4-E4B-it | Apache-2.0 | 2026-03-02 (≈8B total, 4.5B effective) |
+Recommendation: Qwen3.5-9B and Granite 4.2 8B (two families, permissive, newest). Runtime (mlx-lm vs llama.cpp) chosen in Stage 3; 4-bit downloads are ~5–7 GB each (ask first if > 5 GB).
+
+## §14.8 Libraries and MPS
+Locked (uv.lock): torch 2.15.0, lightgbm 4.7.0, interpret 0.7.8, shap 0.54.1, captum 0.9.0, river 0.27.0, chronos-forecasting 2.3.2, transformers 5.25.1, numpy 2.5.5, pandas 3.1.2, scikit-learn 1.9.1.
+neuralforecast 3.4.0 (Lightning 2.6.6), tested in a throwaway env: DLinear, PatchTST, N-BEATS (trend+seasonality stacks), TFT and iTransformer each trained 3 steps and predicted on mps:0 with CPU fallback disabled. Not added to the lock pending AMD-P5.
+
+## §14.9 Pilot timings
+Stage 2.
