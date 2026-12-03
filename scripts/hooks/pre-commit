@@ -1,0 +1,11 @@
+#!/bin/sh
+# Rejects commits that stage files > 5 MB or paths under data/ or artifacts/.
+fail=0
+for f in $(git diff --cached --name-only --diff-filter=ACM); do
+  case "$f" in data/*|artifacts/*|.venv/*|.cache/*|.python/*) echo "pre-commit: refusing $f (data/artifacts path)"; fail=1;; esac
+  if [ -f "$f" ]; then
+    sz=$(stat -f %z "$f")
+    if [ "$sz" -gt 5242880 ]; then echo "pre-commit: refusing $f ($sz bytes > 5 MB)"; fail=1; fi
+  fi
+done
+exit $fail
