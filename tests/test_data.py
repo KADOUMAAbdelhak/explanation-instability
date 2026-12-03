@@ -64,3 +64,26 @@ def test_grid_duplicates_and_collisions():
     g, c = to_grid(_df(ts, vals), 0, 600, ["v"])
     assert c["exact_dup"] == 1 and c["conflict_dup"] == 1 and c["slot_collisions"] == 1
     assert g["v"].iloc[0] == 1
+
+
+def test_azure_merge_counts_boundary_dedup():
+    from ei.data.azure import merge_counts
+    f1 = pd.DataFrame({"n": [3, 2], "smin": [0, 5], "smax": [2, 6]}, index=["a", "b"])
+    f2 = pd.DataFrame({"n": [3, 1], "smin": [2, 8], "smax": [4, 8]}, index=["a", "b"])  # a: slot 2 straddles
+    m = merge_counts([f1, f2])
+    assert m["a"] == 5 and m["b"] == 3
+
+
+def test_azure_count_and_extract(tmp_path):
+    import gzip
+    import pyarrow as pa
+    from ei.data.azure import count_readings, extract
+    rows = ["0,x,1,2,1.5", "300,x,1,2,1.5", "300,x,1,2,1.5", "600,y,0,1,0.5", "900,x,1,3,2"]
+    p = tmp_path / "trace_data_vm_cpu_readings_vm_cpu_readings-file-1-of-195.csv.gz"
+    with gzip.open(p, "wt") as f:
+        f.write("\n".join(rows) + "\n")
+    agg, st = count_readings(p, pa.array(["x"]))
+    assert agg.loc["x", "n"] == 3 and agg.loc["x", "smin"] == 0 and agg.loc["x", "smax"] == 3
+    assert st["rows"] == 5 and st["ts_min"] == 0 and st["ts_max"] == 900
+    t = extract(p, pa.array(["y"]))
+    assert t.num_rows == 1 and t.column("vmid").to_pylist() == ["y"]

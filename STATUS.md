@@ -2,7 +2,7 @@
 
 Updated: 2026-12-03
 
-**Current stage:** Stage 1 — pre-freeze checks, partial. Waiting on: Azure download OK, EAAI cleaning rule text, amendment decisions AMD-P1…P11.
+**Current stage:** Stage 1 — pre-freeze checks, partial. Azure download running (started 2026-12-03 ~16:38 UTC, ~4.5 h; log data/logs/azure_download.log; pipeline log data/logs/azure_pipeline.log; both resumable — rerun scripts/stage1/download_azure.sh then scripts/stage1/azure_pipeline.sh). Waiting on: EAAI cleaning rule text, amendment decisions AMD-P1…P13.
 
 ## Done
 - SSD checked: /Volumes/SAMSUNG mounted, APFS, writable, ~690 GiB free.

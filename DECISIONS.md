@@ -15,6 +15,8 @@ Design amendments (changes to design/DESIGN.md content) are labelled AMD-n and r
 - 2026-12-03 · IMP-5 · Bitbrains source: https://atlarge-research.com/gwa-traces/gwa_t_12_rnd.zip (original gwa.ewi.tudelft.nl host no longer resolves). SHA-256 in docs/data_sources.md. Only Rnd downloaded (fastStorage not used by the design).
 - 2026-12-03 · IMP-6 · Cohort hash: int(SHA-256("<corpus>:<vm_id>")), ascending, among eligible VMs. Tested (tests/test_data.py). Bitbrains assignment in cohorts/bitbrains_cohorts.json is PROVISIONAL until AMD-P2/P3 are decided.
 - 2026-12-03 · IMP-7 · 5-minute grid: nearest-slot assignment, exact duplicates dropped, conflicting duplicates keep first, no interpolation (so any interval > 450 s leaves empty slots). Tested.
+- 2026-12-03 · IMP-8 · Azure lifetime eligibility: "created at or before trace start" = vmcreated = 0; "not deleted before trace end" = vmdeleted = max(vmdeleted) = 2,591,400 s (end-of-trace marker shared by 224,509 VMs). 179,241 candidates.
+- 2026-12-03 · IMP-9 · Azure download with 8 parallel resumable streams; total throughput ~10 MB/s (connection-limited), ETA ~4.5 h.
 
 ## Amendments
 Proposed in Stage 1 (2026-12-03), awaiting decision. None applied.
@@ -29,4 +31,6 @@ Proposed in Stage 1 (2026-12-03), awaiting decision. None applied.
 - AMD-P8 · Missing inputs undefined. Proposal: an hourly aggregate needs ≥ 6 of 12 slots; origins with > 10% missing input hours excluded; remaining missing hours forward-filled (backward at the window start).
 - AMD-P9 · Memory target unit. Proposal: usage as % of provisioned memory.
 - AMD-P10 · Memorisation probe definition. Proposal: Chronos-2 zero-shot, 24 h hourly-mean forecasts at the primary probe origins of development VMs; perturbed copy = context with a random circular time-shift within the 168 h window plus N(0, 0.05·sd) noise; scored against the original future; flag if (MAE_perturbed − MAE_original)/MAE_perturbed ≥ 0.10.
+- AMD-P12 · Azure has no absolute timestamps. Proposal: calendar on the trace clock — hour = (t mod 86,400)/3,600, weekday = day index mod 7 (day 1 = first 24 h); probe hours 02/08/14/20 on that clock. State as a limitation (true local hour and weekday unknown).
+- AMD-P13 · Azure bucket definitions are not published. Proposal: map Bitbrains exact values to the smallest Azure bucket label ≥ the value (cores 2/4/8/24/>24; memory GB 2/4/8/32/64/>64).
 - AMD-P11 · Pilot only: background B comes from development VMs, which are also the pilot's evaluated VMs (B is disjoint only in the confirmatory run). Proposal: accept and note it.
