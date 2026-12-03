@@ -1,6 +1,6 @@
 # Stage 1 — pre-freeze checks (DESIGN.md §14): findings
 
-Date: 2026-12-03. Status: partial (Azure download awaiting approval). Scripts in `scripts/stage1/`; outputs in `data/interim/` (SSD).
+Date: 2026-12-03. Status: complete except §14.9 (pilot timings, Stage 2) and the memorisation probe (waits on AMD-P10). Scripts in `scripts/stage1/`; outputs in `data/interim/` (SSD).
 No model fitting, attribution or result inspection on any Bitbrains VM. Chronos-2 and neuralforecast checks used synthetic series only.
 
 ## §14.1 Bitbrains Rnd duration, VMs, gaps, invalid rows
@@ -26,7 +26,18 @@ Scripts: `profile_bitbrains.py`, `bitbrains_gaps.py`, `assign_bitbrains_cohorts.
 Shen, van Beek, Iosup, CCGrid 2015, doi:10.1109/CCGrid.2015.60 (Crossref-verified). The archive's own acknowledgement wording is not retrievable (host down). See docs/data_sources.md.
 
 ## §14.3–14.5 Azure V2
-File list and sizes done (167.01 GB, 206 files; see docs/data_sources.md). Licence CC BY 4.0; citation Resource Central SOSP'17 (verified). Eligible VM count, timestamp reference and bucket definitions require the download.
+Scripts: `download_azure.sh`, `azure_eligibility.py` (count / merge / extract), `azure_pipeline.sh`. Outputs: `data/interim/azure/eligibility_summary.json`, `slot_counts.parquet`; `cohorts/azure_cohorts.json`.
+
+- Download: 206/206 files, 167.01 GB (156 GiB on disk), each size-checked against the published size, SHA-256 in `data/MANIFEST.tsv`, read-only. Finished 2026-12-03 20:30 UTC. Licence CC BY 4.0; citation Resource Central, SOSP 2017 (verified).
+- Timestamp reference: seconds from trace start. Readings span 0 … 2,591,400 s (slot 0 … 8,638); vmcreated min 0; vmdeleted max 2,591,400. **No absolute date or time zone anywhere** in the files or documentation → AMD-P12.
+- vmtable: 2,695,548 VMs. Lifetime candidates (vmcreated = 0, vmdeleted = 2,591,400): 179,241.
+- Coverage of candidates (distinct 5-min slots / 8,640): min 13.9%, 5th pct 99.55%, median 99.93%, max 99.99% (the last slot, 8,639, has no readings in the trace, so 100% is unreachable).
+- **Eligible (≥ 95%): 178,163 VMs** (1,078 candidates fail coverage). Selection used timestamps and VM IDs only, no CPU values.
+- Cohorts (identity hash `int(sha256("azure:"+vmid))`, ascending): 20 development, next 500 confirmatory. Readings of these 520 VMs extracted to `data/processed/azure/readings/` (136 MB): 8,409–8,639 rows per VM, no duplicate timestamps.
+- Bucket definitions: not published (files named in schema.csv are absent); only labels exist: cores {2, 4, 8, 24, >24}, memory GB {2, 4, 8, 32, 64, >64} → AMD-P13.
+- Eligible pool metadata: category Delay-insensitive 119,701 / Interactive 58,462 (no Unknown); cores 2: 137,553, 4: 32,093, 8: 7,207, 24: 1,085, >24: 225; memory 2: 79,812, 4: 40,288, 8: 35,955, 32: 20,647, 64: 1,236, >64: 225; 4,837 subscriptions.
+- Development cohort metadata: 12 Delay-insensitive / 8 Interactive; cores 2: 18, 4: 1, 8: 1; 20 distinct subscriptions.
+- Confirmatory cohort (metadata only, no readings inspected): 304 subscriptions, 304 deployments, up to 9 VMs per subscription → AMD-P14.
 
 ## §14.6 Chronos-2 pretraining data
 - Verified from the paper PDF (arXiv 2510.15821), Table 6 "Real univariate datasets used for pretraining Chronos-2": contains **Alibaba Cluster Trace (2018), Azure VM Traces (2017), Borg Cluster Data (2011)** (Cloud Ops, 5 min/1 h, 100,000 series each, via Woo et al. 2023). **No Bitbrains entry.**
