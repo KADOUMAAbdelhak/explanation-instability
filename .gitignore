@@ -1,9 +1,9 @@
 # --- Large / local-only content (never committed) ---
-data/
-artifacts/
-.venv/
-.python/
-.cache/
+/data/
+/artifacts/
+/.venv/
+/.python/
+/.cache/
 *.parquet
 *.feather
 *.arrow
