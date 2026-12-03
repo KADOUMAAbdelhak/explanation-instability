@@ -16,4 +16,4 @@ Updated: 2026-12-03
 - Internal disk: only ~2.3 GiB free, and swap is already 5.5 GB. Swap lives on the internal disk and grows under memory pressure; long runs could fill the disk. User action suggested before Stage 2.
 
 ## Next action
-After approval: Stage 1 — pre-freeze checks (DESIGN.md §14), starting with the Bitbrains download.
+Stage 1 — pre-freeze checks (DESIGN.md §14), starting with the Bitbrains download.
