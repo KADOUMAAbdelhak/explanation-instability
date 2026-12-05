@@ -9,6 +9,11 @@ Explanations are arrays Φ (n_probes, 10). For a pair (A, B):
 Floor F_m (per floor version) = max(1 − τ_seed, 1 − τ_resample), τ_seed/τ_resample = median over the pairs among the
 5 seeds / 5 resamples (IMP-14); F = median over floor versions. Floor τ used = min(τ_seed, τ_resample), median over
 floor versions. E_m = median over consecutive version pairs of (1 − τ_retrain) − F, τ_retrain = median over chains.
+
+Design v3.2 (AMD-18, IMP-18): headline metric TV = ½ Σ |s_a − s_b| on the retained groups (shares of mean |φ|,
+renormalised; 0–1). Floor per floor version = max(seed floor, perturbation floor), each the median pairwise TV over
+5 explanations on the same window; F_m = median over floor versions; E_m = median over version pairs of TV_retrain − F_m
+(TV_retrain = median over chains). Floor usable if F_m ≤ 0.25. τ_b and top-3 Jaccard are secondary.
 """
 from __future__ import annotations
 
@@ -41,7 +46,9 @@ def pair_metrics_vec(Ia: np.ndarray, Ib: np.ndarray, groups) -> dict:
     k = min(3, n)
     jac = len(_topk(a, k) & _topk(b, k)) / len(_topk(a, k) | _topk(b, k)) if k else np.nan
     sa, sb = a / a.sum() if a.sum() else a, b / b.sum() if b.sum() else b
-    return {"tau": float(tau), "jaccard3": float(jac), "l1": float(np.abs(sa - sb).sum()), "n": int(n)}
+    l1 = float(np.abs(sa - sb).sum())
+    tv = 0.5 * l1 if (a.sum() and b.sum()) else (0.0 if n and not (a.sum() or b.sum()) else np.nan)
+    return {"tau": float(tau), "jaccard3": float(jac), "l1": l1, "tv": float(tv), "n": int(n)}
 
 
 def importance(Phi: np.ndarray, idx=None) -> np.ndarray:
@@ -54,7 +61,7 @@ def pair_metrics(PhiA: np.ndarray, PhiB: np.ndarray, groups, idx=None, instance:
     if instance:
         rows = range(len(PhiA)) if idx is None else idx
         inst = [pair_metrics_vec(np.abs(PhiA[i]), np.abs(PhiB[i]), groups) for i in rows]
-        for k in ("tau", "jaccard3", "l1"):
+        for k in ("tau", "jaccard3", "l1", "tv"):
             out[f"inst_{k}"] = float(np.nanmean([d[k] for d in inst]))
     return out
 
@@ -86,3 +93,32 @@ def excess_instability(seed_sets: list, resample_sets: list, chains: list, group
     E = float(np.median([1 - t for t in tau_pairs]) - F)
     return {"E": E, "F": F, "floor_tau": floor_tau, "tau_seed": taus_seed, "tau_resample": taus_res,
             "tau_retrain_pairs": tau_pairs, "jaccard3_retrain_pairs": jac_pairs, "n_bar": float(np.mean(ns))}
+
+
+FLOOR_TV_MAX = 0.25  # AMD-18: floor usable if F_m <= 0.25 TV
+
+
+def excess_instability_tv(seed_sets: list, pert_sets: list, chains: list, groups, idx=None) -> dict:
+    """Design v3.2 (AMD-18). seed_sets / pert_sets: per floor version, a list of 5 Φ (same window). chains: list over
+    chains of lists of Φ per version (consecutive). Returns E (TV), F, per-version floors, retrain TV per pair,
+    secondary τ / Jaccard per pair, and n̄."""
+    tv_seed, tv_pert, ns = [], [], []
+    for S, R in zip(seed_sets, pert_sets):
+        a, n1 = median_pairwise(S, groups, idx, key="tv")
+        b, n2 = median_pairwise(R, groups, idx, key="tv")
+        tv_seed.append(a); tv_pert.append(b); ns += [n1, n2]
+    Fv = [max(a, b) for a, b in zip(tv_seed, tv_pert)]
+    F = float(np.median(Fv))
+    tv_pairs, tau_pairs, jac_pairs = [], [], []
+    for v in range(len(chains[0]) - 1):
+        ms = [pair_metrics(c[v], c[v + 1], groups, idx) for c in chains]
+        tv_pairs.append(float(np.median([m["tv"] for m in ms])))
+        tau_pairs.append(float(np.median([m["tau"] for m in ms])))
+        jac_pairs.append(float(np.median([m["jaccard3"] for m in ms])))
+        ns += [m["n"] for m in ms]
+    E = float(np.median(tv_pairs) - F)
+    return {"E": E, "F": F, "floor_usable": bool(F <= FLOOR_TV_MAX), "floor_by_version": Fv,
+            "tv_seed": tv_seed, "tv_pert": tv_pert, "floor_source_by_version":
+            ["seed" if a > b else "perturbation" for a, b in zip(tv_seed, tv_pert)],
+            "tv_retrain_pairs": tv_pairs, "tau_retrain_pairs": tau_pairs, "jaccard3_retrain_pairs": jac_pairs,
+            "n_bar": float(np.mean(ns))}

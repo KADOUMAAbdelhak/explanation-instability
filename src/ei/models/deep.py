@@ -68,25 +68,39 @@ class InstanceNorm(nn.Module):
 
 
 class Deep:
+    """cfg (pilot 2, IMP-17) overrides the IMP-16 defaults: lr, weight_decay, batch, epochs; DLinear kernel; PatchTST
+    patch, stride, d, layers, heads, dropout (FFN = 2d)."""
     groups = tuple(range(8))
-    EPOCHS, MIN_STEPS, BATCH, LR = 15, 1500, 256, 1e-3
+    EPOCHS, MIN_STEPS, BATCH, LR, WD = 15, 1500, 256, 1e-3, 0.01  # WD = AdamW default (pilot 1)
 
-    def __init__(self, kind: str):
-        self.name, self.kind = kind, kind
+    def __init__(self, kind: str, cfg: dict | None = None):
+        self.name, self.kind, self.cfg = kind, kind, dict(cfg or {})
+
+    def _net(self):
+        c = self.cfg
+        if self.kind == "dlinear":
+            return DLinearScalar(kernel=c.get("kernel", 25))
+        if not c:
+            return PatchTSTScalar()
+        d = c["d"]
+        return PatchTSTScalar(patch_len=c["patch"], stride=c["stride"], d=d, layers=c["layers"], heads=c["heads"],
+                              ffn=2 * d, dropout=c["dropout"])
 
     def fit(self, X, y, seed: int):
         torch.manual_seed(seed)
         rng = np.random.default_rng(seed)
-        self.net = InstanceNorm(DLinearScalar() if self.kind == "dlinear" else PatchTSTScalar()).to(DEVICE)
+        c = self.cfg
+        batch, lr = c.get("batch", self.BATCH), c.get("lr", self.LR)
+        self.net = InstanceNorm(self._net()).to(DEVICE)
         xs, ys = _to_seq(X).to(DEVICE), torch.tensor(y, dtype=torch.float32, device=DEVICE)
-        nb = math.ceil(len(y) / self.BATCH)
-        epochs = max(self.EPOCHS, math.ceil(self.MIN_STEPS / nb))
-        opt = torch.optim.AdamW(self.net.parameters(), lr=self.LR)
+        nb = math.ceil(len(y) / batch)
+        epochs = max(c.get("epochs", self.EPOCHS), math.ceil(self.MIN_STEPS / nb))
+        opt = torch.optim.AdamW(self.net.parameters(), lr=lr, weight_decay=c.get("weight_decay", self.WD))
         self.net.train()
         for _ in range(epochs):
             perm = torch.tensor(rng.permutation(len(y)), device=DEVICE)
             for b in range(nb):
-                i = perm[b * self.BATCH:(b + 1) * self.BATCH]
+                i = perm[b * batch:(b + 1) * batch]
                 loss = (self.net(xs[i]) - ys[i]).abs().mean()
                 opt.zero_grad(); loss.backward(); opt.step()
         self.net.eval()

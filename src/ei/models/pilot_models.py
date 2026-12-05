@@ -15,10 +15,11 @@ Deep models: L1 loss in percentage points, AdamW lr 1e-3, batch 256, max(15 epoc
 from __future__ import annotations
 
 
-def make(name: str):
-    """Import lazily so that a LightGBM process never loads torch (OpenMP clash, see ei.models.lgbm)."""
+def make(name: str, cfg: dict | None = None):
+    """Import lazily so that a LightGBM process never loads torch (OpenMP clash, see ei.models.lgbm).
+    cfg = tuned configuration (pilot 2, IMP-17); None = the pilot-1 defaults (IMP-16)."""
     if name == "lightgbm":
         from ei.models.lgbm import LGBM
-        return LGBM()
+        return LGBM(cfg)
     from ei.models.deep import Deep
-    return Deep(name)
+    return Deep(name, cfg)

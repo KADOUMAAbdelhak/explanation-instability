@@ -9,7 +9,7 @@ Owner: PhD researcher, University of Vaasa (thesis RQ1 × RQ2). Planning lives i
 3. Log anything that could affect scientific conclusions in AI_USE_LOG.md (what was done, how it was verified).
 
 ## Design authority
-- `design/DESIGN.md` (v3.1) is authoritative and must stay byte-identical to the approved file (SHA-256 recorded in DECISIONS.md). Never edit it.
+- `design/DESIGN_v3.2.md` (v3.2 = v3.1 + post-pilot amendment AMD-18, approved 2026-12-05) is authoritative. `design/DESIGN.md` (v3.1, the pilot-1 design) must stay byte-identical (SHA-256 in DECISIONS.md). Never edit either file; any further change is a dated amendment approved by the user.
 - Anything wrong, impossible or ambiguous → propose an amendment to the user and wait. Approved amendments go in DECISIONS.md, dated, with reasons.
 - Stages 0–5 each end at a gate: STOP and wait for the user's explicit "approved".
 

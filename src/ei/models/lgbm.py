@@ -25,11 +25,17 @@ LGBM_PARAMS = {"objective": "l1", "learning_rate": 0.05, "num_leaves": 31, "min_
 
 
 class LGBM:
+    """cfg overrides LGBM_PARAMS (pilot 2: tuned configuration, IMP-17). bagging_fraction < 1 needs bagging_freq."""
     name = "lightgbm"
     groups = tuple(range(10))
 
+    def __init__(self, cfg: dict | None = None):
+        self.params = {**LGBM_PARAMS, **(cfg or {})}
+        if self.params.get("bagging_fraction", 1.0) < 1.0:
+            self.params.setdefault("bagging_freq", 1)
+
     def fit(self, X, y, seed: int):
-        self.m = lgb.LGBMRegressor(**LGBM_PARAMS, random_state=seed).fit(lgbm_features(X), y)
+        self.m = lgb.LGBMRegressor(**self.params, random_state=seed).fit(lgbm_features(X), y)
         return self
 
     def predict(self, Z):
