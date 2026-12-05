@@ -61,7 +61,7 @@ The KILL stands as recorded; it is not overridden. The author approved ONE discl
 - GO if, for at least one model, median E ≥ 0.10 TV with the CI above 0, and that model's floor TV ≤ 0.25.
 - KILL otherwise: stop permanently and report.
 
-**Pre-registration:** the pilot-2 pre-registration commit is recorded in DECISIONS.md (PREREG-P2) and precedes every pilot-2 run, tuning included.
+**Pre-registration:** the pilot-2 pre-registration commit is 8f5b0f61df6a8bc856ae07909a820d43d243b3c2 (DECISIONS.md PREREG-P2) and precedes every pilot-2 run, tuning included.
 
 ## Confirmatory data
 
