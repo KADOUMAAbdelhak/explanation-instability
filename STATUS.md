@@ -2,7 +2,7 @@
 
 Updated: 2026-12-05
 
-**Current stage:** Stage 1 complete. AMD-3 applied; Bitbrains cohorts final (329 eligible: 50 dev / 279 conf). **Waiting for the user's approval of the Bitbrains cohort, a decision on AMD-P17, and the Stage 2 go-ahead.** Stage 2 not started.
+**Current stage:** Stage 2 pilot COMPLETE (138/138 runs, 12:21–16:15 on 2026-12-05). Analysis run (scripts/stage2/analyse_pilot.py → results/summary/stage2/, log data/logs/analyse_pilot.log). **Pre-declared outcome: KILL** on both criteria (E < 0.10 for all three models; floor τ < 0.6 for all three). Per the kickoff instruction, no fallback started; waiting for the user's design decision. Not run: the ≥ 60-min sustained Shapley timing and the Chronos-2 fine-tuning timing (stopped because of competing workloads and internal disk < 20 GB; now 15 GB free). Stage 2 code not yet committed.
 
 ## Done
 - SSD checked: /Volumes/SAMSUNG mounted, APFS, writable, ~690 GiB free.
@@ -22,3 +22,4 @@ Updated: 2026-12-05
 
 ## Next action
 After approval: Stage 2 pilot (DESIGN §11) on the 50 Bitbrains development VMs — LightGBM, DLinear, PatchTST; R0, R0b, R1; timings under sustained load.
+- 2026-12-05 16:20: one `uv run` was launched without sourcing env.sh. uv rebuilt .venv against a Python it downloaded to ~/.local/share/uv/python/cpython-3.12.16 and wrote package archives to ~/.cache/uv (internal free space went from 15 to 14 GB). The venv was rebuilt on the SSD (`uv sync --frozen` with env.sh, which uses the SSD Python), and all 34 tests pass. With the user's OK, the stray files were deleted (113 cache archives, 1.5 GB, plus the Python 3.12.16 install and its symlink); pre-existing uv files were left alone. Internal free space afterwards: 22 GB. The SSD venv is intact and 34 tests pass.

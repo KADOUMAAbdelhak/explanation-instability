@@ -1,6 +1,6 @@
 {
  "corpus": "bitbrains",
- "status": "FINAL pending user approval (AMD-2, AMD-3 applied)",
+ "status": "FINAL, approved by user 2026-12-05 (AMD-2, AMD-3 applied)",
  "rule": "rank eligible VMs by int(sha256('bitbrains:'+vm_id)); lowest 50 = development; rest = confirmatory",
  "cleaning": "AMD-3 primary (EAAI rule restricted to CPU and memory): row invalid if CPU% non-finite, <0 or >100, or memory usage non-finite or <0; removed without repair",
  "eligibility": "no duplicate timestamps; first valid reading < day1 01:00 and last >= day91 23:00 Europe/Amsterdam; >=95% of 26,208 5-min slots with valid CPU; median sampling interval 300 +/- 1 s; CPU non-constant over days 1-7",
