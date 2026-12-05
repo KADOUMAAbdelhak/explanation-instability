@@ -22,6 +22,7 @@ dependencies = [
     "pyyaml",
     "tqdm",
     "chronos-forecasting>=2.0",
+    "neuralforecast==3.4.0",
 ]
 
 [dependency-groups]

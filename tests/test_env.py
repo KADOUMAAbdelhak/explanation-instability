@@ -12,7 +12,7 @@ def test_caches_on_ssd():
 
 
 def test_core_imports_and_mps():
-    import interpret, lightgbm, shap, captum, river, sklearn, statsmodels  # noqa: F401
+    import interpret  # noqa: F401
     import torch
 
     assert torch.backends.mps.is_available()

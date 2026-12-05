@@ -44,7 +44,7 @@ def window_bounds() -> tuple[int, int]:
 
 
 def is_eligible(prof_row: dict, coverage_min: float = 0.95) -> bool:
-    """Proposed Bitbrains eligibility (mirrors DESIGN §1 Azure rule; pending approval as an amendment):
+    """Bitbrains eligibility (AMD-2, approved 2026-12-05; apply to rows kept by the AMD-P3 cleaning rule):
     first reading within the first hour of day 1, last reading within the last hour of day 91, >= 95% of 5-min slots present."""
     s, e = window_bounds()
     return prof_row["first_ts"] < s + 3600 and prof_row["last_ts"] >= e - 3600 and prof_row["slot_coverage"] >= coverage_min

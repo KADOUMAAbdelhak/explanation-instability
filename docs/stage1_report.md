@@ -1,6 +1,6 @@
 # Stage 1 — pre-freeze checks (DESIGN.md §14): findings
 
-Date: 2026-12-03. Status: complete except §14.9 (pilot timings, Stage 2) and the memorisation probe (waits on AMD-P10). Scripts in `scripts/stage1/`; outputs in `data/interim/` (SSD).
+Date: 2026-12-03. Status: Stage 1 gate approved 2026-12-05 (Bitbrains cohorts provisional until AMD-P3). Memorisation probe run on Azure; Bitbrains waits for AMD-P3. §14.9 in Stage 2. Scripts in `scripts/stage1/`; outputs in `data/interim/` (SSD).
 No model fitting, attribution or result inspection on any Bitbrains VM. Chronos-2 and neuralforecast checks used synthetic series only.
 
 ## §14.1 Bitbrains Rnd duration, VMs, gaps, invalid rows
@@ -23,7 +23,7 @@ Scripts: `profile_bitbrains.py`, `bitbrains_gaps.py`, `assign_bitbrains_cohorts.
 - R1 versions (with AMD-P1): hold-out = last 7 full days (23–29 Sep, days 85–91); weekly refits at end of days 14, 21, …, 84 → **11 versions** (design: "about 10").
 
 ## §14.2 Bitbrains citation
-Shen, van Beek, Iosup, CCGrid 2015, doi:10.1109/CCGrid.2015.60 (Crossref-verified). The archive's own acknowledgement wording is not retrievable (host down). See docs/data_sources.md.
+Shen, van Beek, Iosup, CCGrid 2015, doi:10.1109/CCGrid.2015.60, plus the Grid Workloads Archive reference: Iosup et al., FGCS 24(7):672–686, 2008, doi:10.1016/j.future.2008.02.003 (both Crossref-verified). See docs/data_sources.md.
 
 ## §14.3–14.5 Azure V2
 Scripts: `download_azure.sh`, `azure_eligibility.py` (count / merge / extract), `azure_pipeline.sh`. Outputs: `data/interim/azure/eligibility_summary.json`, `slot_counts.parquet`; `cohorts/azure_cohorts.json`.
@@ -42,8 +42,17 @@ Scripts: `download_azure.sh`, `azure_eligibility.py` (count / merge / extract), 
 ## §14.6 Chronos-2 pretraining data
 - Verified from the paper PDF (arXiv 2510.15821), Table 6 "Real univariate datasets used for pretraining Chronos-2": contains **Alibaba Cluster Trace (2018), Azure VM Traces (2017), Borg Cluster Data (2011)** (Cloud Ops, 5 min/1 h, 100,000 series each, via Woo et al. 2023). **No Bitbrains entry.**
 - §5.1 of the paper: no overlap with GIFT-Eval test portions; "partial overlap with the training portions of some GIFT-Eval datasets". GIFT-Eval uses Bitbrains (Rnd, fastStorage) as evaluation datasets.
-- Azure VM Traces 2017 = Azure Public Dataset V1, not V2 (2019) used here, but same provider and trace pipeline. Memorisation probe: not run yet (AMD-P10).
+- Azure VM Traces 2017 = Azure Public Dataset V1, not V2 (2019) used here, but same provider and trace pipeline. Memorisation probe: see below.
 - Package: chronos-forecasting 2.3.2; model amazon/chronos-2 (119,477,664 params, Apache-2.0). Loads and predicts on MPS; `Chronos2Pipeline.fit` (full or LoRA fine-tuning) ran 5 steps on MPS (smoke test, synthetic data).
+
+### Memorisation probe (AMD-10), Azure development VMs — run 2026-12-05
+Script `scripts/stage1/memorisation_probe.py azure`; outputs `results/summary/stage1/memorisation_azure.json`, `…_probes.csv` (per-probe predictions), `…_probe_replacements.csv`; log `data/logs/memorisation_azure.log`. Implementation details: IMP-12.
+- 20 VMs, 80 probes (4 per VM, all with zero imputed input hours; 3 VMs needed replacement days, 10 skipped (day, hour) pairs logged).
+- Control L* = L1-penalised linear (α = 1.0; validation p95 MAE 3.32 vs 15.89 for L1-quantile), 7,200 training origins from days 15–29.
+- p95 MAE (CPU pp), original → perturbed: Chronos-2 zero-shot 3.682 → 3.688; L* 3.603 → 3.602; L1-quantile 8.838 → 8.836.
+- Relative degradation D: Chronos-2 +0.15%, L* −0.03%. Difference 0.18 pp; 95% CI −1.02 to 1.29 (subscription bootstrap, primary, 20 clusters); −1.06 to 1.42 (VM bootstrap).
+- **Not flagged** (threshold 10 pp). Chronos-2 is not reported separately as an upper bound on Azure.
+- Caveat: N(0, 0.05·sd) is a small perturbation; neither model's error moved by more than 0.2%. The probe rules out memorisation that this perturbation would expose, nothing stronger.
 
 ## §14.7 Local ~8B LLMs (Hugging Face metadata, 2026-12-03)
 | Model | Licence | Created |

@@ -1,0 +1,105 @@
+{
+ "corpus": "azure",
+ "n_vms": 20,
+ "n_probes": 80,
+ "n_replacements": 10,
+ "noise_sigma_factor": 0.05,
+ "replicates": 5,
+ "L_star": "l1_linear",
+ "L_star_alpha": 1.0,
+ "selection": [
+  {
+   "model": "l1_linear",
+   "alpha": 0.001,
+   "val_p95_mae": 4.145235592624258
+  },
+  {
+   "model": "l1_linear",
+   "alpha": 0.01,
+   "val_p95_mae": 4.056182795052395
+  },
+  {
+   "model": "l1_linear",
+   "alpha": 0.1,
+   "val_p95_mae": 4.178666728442922
+  },
+  {
+   "model": "l1_linear",
+   "alpha": 1.0,
+   "val_p95_mae": 3.316698054361274
+  },
+  {
+   "model": "l1_linear",
+   "alpha": 3.0,
+   "val_p95_mae": 4.015306970143992
+  },
+  {
+   "model": "l1_linear",
+   "alpha": 10.0,
+   "val_p95_mae": 8.902541438590474
+  },
+  {
+   "model": "l1_quantile",
+   "alpha": 0.001,
+   "val_p95_mae": 20.95271098858205
+  },
+  {
+   "model": "l1_quantile",
+   "alpha": 0.01,
+   "val_p95_mae": 15.891155908828303
+  },
+  {
+   "model": "l1_quantile",
+   "alpha": 0.1,
+   "val_p95_mae": 35.38014665645255
+  },
+  {
+   "model": "l1_quantile",
+   "alpha": 1.0,
+   "val_p95_mae": 61.39741534834199
+  }
+ ],
+ "train_rows": 7200,
+ "mae": {
+  "chronos2": {
+   "orig": 3.6822465741864825,
+   "pert": 3.687752082812235
+  },
+  "l1_linear": {
+   "orig": 3.6025857595933966,
+   "pert": 3.6016118589922064
+  },
+  "l1_quantile": {
+   "orig": 8.838000317963303,
+   "pert": 8.836077229278983
+  }
+ },
+ "degradation_pct": {
+  "chronos2": 0.14951493646157352,
+  "l1_linear": -0.02703337730676378,
+  "l1_quantile": -0.021759319021649213
+ },
+ "degradation_pct_alt_denominator_mae_pert": {
+  "chronos2": 0.14929172303673277,
+  "l1_linear": -0.027040687317792737,
+  "l1_quantile": -0.02176405473175034
+ },
+ "diff_pp_subscription_primary": {
+  "estimate": 0.1765483137683373,
+  "ci95": [
+   -1.0244576415270295,
+   1.2859813812773357
+  ],
+  "n_clusters": 20
+ },
+ "diff_pp_vm_sensitivity": {
+  "estimate": 0.1765483137683373,
+  "ci95": [
+   -1.0611832611001213,
+   1.4247198378877473
+  ],
+  "n_clusters": 20
+ },
+ "flag_memorisation": false,
+ "runtime_s": 94.9
+}

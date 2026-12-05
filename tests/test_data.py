@@ -76,7 +76,9 @@ def test_azure_merge_counts_boundary_dedup():
 
 def test_azure_count_and_extract(tmp_path):
     import gzip
+
     import pyarrow as pa
+
     from ei.data.azure import count_readings, extract
     rows = ["0,x,1,2,1.5", "300,x,1,2,1.5", "300,x,1,2,1.5", "600,y,0,1,0.5", "900,x,1,3,2"]
     p = tmp_path / "trace_data_vm_cpu_readings_vm_cpu_readings-file-1-of-195.csv.gz"
