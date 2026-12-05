@@ -2,7 +2,8 @@
 
 Updated: 2026-12-05
 
-**Current stage:** Stage 2 pilot COMPLETE (138/138 runs, 12:21–16:15 on 2026-12-05). Analysis run (scripts/stage2/analyse_pilot.py → results/summary/stage2/, log data/logs/analyse_pilot.log). **Pre-declared outcome: KILL** on both criteria (E < 0.10 for all three models; floor τ < 0.6 for all three). Per the kickoff instruction, no fallback started; waiting for the user's design decision. Not run: the ≥ 60-min sustained Shapley timing and the Chronos-2 fine-tuning timing (stopped because of competing workloads and internal disk < 20 GB; now 15 GB free). Stage 2 code not yet committed.
+**Current stage:** Stage 2, pilot 2 (design v3.2, AMD-18). Pilot 1 = KILL (stands; results/summary/stage2/). Pilot 2 is pre-registered (commit 8f5b0f6, DECISIONS.md PREREG-P2) and implemented (45 tests pass). NOT STARTED: the machine check failed on 2026-12-05 22:46 (other heavy workloads: a Python 3.11 process at ~60% CPU and a VM at ~55%; swap 5.0/6.0 GB; internal free space 21 GB is fine). Waiting for the user to say the machine is free.
+To run (after the machine is quiet; re-check free space ≥ 20 GB): `caffeinate -dimsu scripts/stage2/run_pilot2.sh tune` → commit results/summary/stage2_pilot2/tuning_selected.json (freeze) → `caffeinate -dimsu scripts/stage2/run_pilot2.sh runs` (refuses to start until the selection is committed) → `scripts/stage2/analyse_pilot2.py` → report go/kill and STOP. After KILL: stop permanently. After GO only: sustained timing + Chronos-2 timing, compute plan, then STOP for Stage 3.
 
 ## Done
 - SSD checked: /Volumes/SAMSUNG mounted, APFS, writable, ~690 GiB free.
