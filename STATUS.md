@@ -17,7 +17,6 @@ Updated: 2026-12-05
 
 ## Blocked / risks
 - Internal disk (checked 2026-12-05): 19 GiB = 20.9 GB free; swap 4.0 of 5.1 GB used. Just above the user's 20 GB minimum; re-check before any long run.
-- Open question for the user: meaning of "L1 linear" (L1 penalty vs L1 loss) — docs/ladder_notes.md.
 
 ## Next action
 On receipt of the AMD-P3 rule: implement it as EAAI_RULE in src/ei/data/cleaning.py with tests, re-run Bitbrains eligibility and cohort assignment, run `memorisation_probe.py bitbrains` (to be written on the same pattern), report, and wait for cohort approval.
