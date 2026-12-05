@@ -1,4 +1,4 @@
-"""Bitbrains eligibility (proposed rule) and identity-hash cohorts. Uses only timestamps/validity flags, no targets."""
+"""SUPERSEDED by finalize_bitbrains_cohorts.py (AMD-2/AMD-3). Stage 1 provisional eligibility and cohorts (raw rule). Uses only timestamps/validity flags, no targets."""
 import json, os, sys
 from pathlib import Path
 import numpy as np, pandas as pd

@@ -28,10 +28,6 @@ def test_cleaning_predicates_and_apply():
     assert len(kept) == 5 and rep["invalid"] == 0
 
 
-def test_eaai_rule_blocks_until_supplied():
-    with pytest.raises(NotImplementedError):
-        cleaning.apply_rule(_bb([[0] * 11]), cleaning.EAAI_RULE)
-
 
 def test_cleaning_rejects_bad_predicate():
     with pytest.raises(TypeError):
@@ -121,3 +117,54 @@ def test_cluster_bootstrap_resamples_whole_clusters():
 
 def test_bitbrains_schedule():
     assert BITBRAINS_R1_REFIT_DAYS[0] == 14 and BITBRAINS_R1_REFIT_DAYS[-1] == 84
+
+
+# --- AMD-3 cleaning and eligibility ---
+def test_eaai_rule_and_lenient_rule():
+    df = _bb([[0, 2, 100, 50, 50, 10, 5, 0, 0, 0, 0],
+              [300, 2, 100, 120, 120, 10, 5, 0, 0, 0, 0],      # cpu% > 100: EAAI invalid, lenient kept
+              [600, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],             # zero capacity: EAAI kept, lenient invalid
+              [900, 2, 100, 50, 50, 10, 11, 0, 0, 0, 0],       # mem > cap: valid under both
+              [1200, 2, 100, 50, -1, 10, 5, 0, 0, 0, 0],       # cpu% < 0
+              [1500, 2, 100, 50, np.nan, 10, 5, 0, 0, 0, 0],   # cpu% NaN
+              [1800, 2, 100, 50, np.inf, 10, 5, 0, 0, 0, 0],   # cpu% inf
+              [2100, 2, 100, 50, 50, 10, -5, 0, 0, 0, 0],      # mem < 0
+              [2400, 2, 100, 50, 100, 10, 5, -9, 0, 0, 0]])    # cpu% == 100 valid; disk ignored
+    assert cleaning.EAAI_RULE(df).tolist() == [False, True, False, False, True, True, True, True, False]
+    assert cleaning.LENIENT_RULE(df).tolist() == [False, False, True, False, True, True, True, True, False]
+    mp = cleaning.memory_pct(df)
+    assert mp.iloc[0] == 50 and np.isnan(mp.iloc[2])
+
+
+def _vm(n_days=91, dup=False, const=False, step=300, drop=None):
+    from ei.data.bitbrains import window_bounds
+    s, e = window_bounds()
+    ts = np.arange(s, e, step)
+    rng = np.random.default_rng(0)
+    cpu = np.full(len(ts), 5.0) if const else rng.uniform(0, 50, len(ts))
+    df = pd.DataFrame({"ts": ts, "cpu_cores": 2, "cpu_cap_mhz": 100.0, "cpu_mhz": cpu, "cpu_pct": cpu,
+                       "mem_cap_kb": 10.0, "mem_kb": 5.0, "disk_r": 0.0, "disk_w": 0.0, "net_rx": 0.0, "net_tx": 0.0})
+    if drop is not None:
+        df = df.drop(df.index[drop])
+    if dup:
+        df = pd.concat([df, df.iloc[[5]]]).sort_values("ts", kind="stable").reset_index(drop=True)
+    return df
+
+
+def test_bitbrains_eligibility_sequential_reasons():
+    from ei.data.bitbrains import eligibility
+    assert eligibility(_vm(), cleaning.EAAI_RULE)["reason"] is None
+    assert eligibility(_vm(dup=True), cleaning.EAAI_RULE)["reason"] == "duplicates"
+    assert eligibility(_vm(drop=slice(0, 20)), cleaning.EAAI_RULE)["reason"] == "presence"
+    assert eligibility(_vm(drop=slice(1000, 3000)), cleaning.EAAI_RULE)["reason"] == "coverage"
+    assert eligibility(_vm(const=True), cleaning.EAAI_RULE)["reason"] == "constant_cpu"
+    v = _vm(); v.loc[100:1500, "cpu_pct"] = 150.0  # removed by EAAI rule -> coverage loss
+    assert eligibility(v, cleaning.EAAI_RULE)["reason"] == "coverage"
+    assert eligibility(v, cleaning.LENIENT_RULE)["reason"] is None
+
+
+def test_bitbrains_eligibility_interval():
+    from ei.data.bitbrains import eligibility
+    assert eligibility(_vm(step=301), cleaning.EAAI_RULE)["reason"] is None
+    r = eligibility(_vm(step=305), cleaning.EAAI_RULE)
+    assert r["coverage"] >= 0.95 and r["reason"] == "interval"

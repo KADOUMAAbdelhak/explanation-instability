@@ -1,6 +1,6 @@
 # Stage 1 — pre-freeze checks (DESIGN.md §14): findings
 
-Date: 2026-12-03. Status: Stage 1 gate approved 2026-12-05 (Bitbrains cohorts provisional until AMD-P3). Memorisation probe run on Azure; Bitbrains waits for AMD-P3. §14.9 in Stage 2. Scripts in `scripts/stage1/`; outputs in `data/interim/` (SSD).
+Date: 2026-12-03. Status: Stage 1 gate approved 2026-12-05. AMD-3 applied; Bitbrains cohorts final, awaiting the user's approval. Memorisation probe run on both corpora. §14.9 in Stage 2. Scripts in `scripts/stage1/`; outputs in `data/interim/` (SSD).
 No model fitting, attribution or result inspection on any Bitbrains VM. Chronos-2 and neuralforecast checks used synthetic series only.
 
 ## §14.1 Bitbrains Rnd duration, VMs, gaps, invalid rows
@@ -21,6 +21,24 @@ Scripts: `profile_bitbrains.py`, `bitbrains_gaps.py`, `assign_bitbrains_cohorts.
 - Static attributes are not static: core count changes in 99 VMs, memory capacity in 340 VMs.
 - Eligibility count depends on cleaning: 403 (raw), 359 (zero-capacity rows treated as missing), 340 (all candidate invalid rows treated as missing).
 - R1 versions (with AMD-P1): hold-out = last 7 full days (23–29 Sep, days 85–91); weekly refits at end of days 14, 21, …, 84 → **11 versions** (design: "about 10").
+
+### Final Bitbrains eligibility and cohorts (AMD-2, AMD-3) — 2026-12-05
+Script `scripts/stage1/finalize_bitbrains_cohorts.py` (15 s); outputs `cohorts/bitbrains_cohorts.json`, `results/summary/stage1/bitbrains_eligibility.json`, `results/summary/stage1/bitbrains_cpu_gt100_eligible.csv`, `data/interim/bitbrains/eligibility_final.parquet`.
+
+| Exclusion (sequential) | Primary (EAAI) | Lenient |
+|---|---|---|
+| Start | 500 | 500 |
+| Duplicate timestamps | −49 | −49 |
+| Not present day 1 → day 91 | −91 | −93 |
+| Coverage < 95% valid CPU slots | −21 | −2 |
+| Median interval ≠ 300 ± 1 s | −0 | −0 |
+| Constant CPU, days 1–7 | −10 | −9 |
+| **Eligible** | **329** | 347 |
+
+- Cohorts (primary): **50 development, 279 confirmatory** (≥ 200, so no stop). 42 of the 50 development VMs were already in the provisional development cohort. No model has been fitted on any Bitbrains VM before this, so the change affects nothing.
+- Lenient vs primary: 328 eligible under both; 1 primary-only (VM 162: under the lenient rule, dropping its zero-capacity rows moves its first valid reading after 01:00 on day 1); 19 lenient-only (all fail coverage under the primary rule). 278 of 279 confirmatory VMs are lenient-eligible → AMD-P17.
+- Interval check: computed on cleaned rows. Raw and cleaned medians disagree for 9 VMs, all already excluded for duplicates.
+- **CPU > 100 rows removed from eligible VMs: 532 rows in 25 VMs** (2 development, 23 confirmatory). Among those 25: share of the 26,208 slots median 0.019% (max 0.92%). Share of the VM's top-5% CPU values that are > 100: median 0.4%, 90th pct 2.5%, max 18.7% (one VM). Per-VM list in the CSV. Most of the 221,529 over-100 rows profiled in Stage 1 sit in VMs excluded for other reasons.
 
 ## §14.2 Bitbrains citation
 Shen, van Beek, Iosup, CCGrid 2015, doi:10.1109/CCGrid.2015.60, plus the Grid Workloads Archive reference: Iosup et al., FGCS 24(7):672–686, 2008, doi:10.1016/j.future.2008.02.003 (both Crossref-verified). See docs/data_sources.md.
@@ -53,6 +71,14 @@ Script `scripts/stage1/memorisation_probe.py azure`; outputs `results/summary/st
 - Relative degradation D: Chronos-2 +0.15%, L* −0.03%. Difference 0.18 pp; 95% CI −1.02 to 1.29 (subscription bootstrap, primary, 20 clusters); −1.06 to 1.42 (VM bootstrap).
 - **Not flagged** (threshold 10 pp). Chronos-2 is not reported separately as an upper bound on Azure.
 - Caveat: N(0, 0.05·sd) is a small perturbation; neither model's error moved by more than 0.2%. The probe rules out memorisation that this perturbation would expose, nothing stronger.
+
+### Memorisation probe (AMD-10), Bitbrains development VMs — run 2026-12-05
+Same script (`… bitbrains`); outputs `results/summary/stage1/memorisation_bitbrains*.{json,csv}`; log `data/logs/memorisation_bitbrains.log`. AMD-3 cleaning, local calendar, static buckets by AMD-6/13.
+- 50 VMs, 200 probes, no replacements needed. L* = Lasso (α = 1.0; validation p95 MAE 2.22 vs 6.59 for L1-quantile), 13,612 training origins (horizons in days 15–84, every 4th hour).
+- p95 MAE original → perturbed: Chronos-2 zero-shot 4.382 → 3.988; L* 2.877 → 2.871.
+- D: Chronos-2 −8.99%, L* −0.22%. Difference −8.76 pp; 95% CI −28.4 to −1.9 (VM bootstrap, 50 clusters). **Not flagged**: memorisation would make the perturbed error larger; here it is smaller.
+- The negative value comes from 3 probes (VMs 410, 411, 186) whose 168 h context contains sharp spikes (e.g. hourly p95 at 3–4% with excursions to 91%). There the zero-shot forecast moves by up to 42 pp under the 5%-sd noise (VM 410: 50.7 → 8.8 against a realised 4.1); the top 5 probes account for 71 of the 79 pp of summed error reduction. Typical sensitivity is small: median |Δprediction| 0.017 pp for Chronos-2 vs 0.003 pp for L*; 3/200 Chronos-2 probes change by > 5 pp, 0/200 for L*. On Azure: 0/80 for both.
+- Implication (not a design change): the zero-shot anchor's point summary s is unstable on spiky contexts. This matters for its use as the input-only reference in the drift analysis (§7 rolling probes) and is worth noting in the pilot.
 
 ## §14.7 Local ~8B LLMs (Hugging Face metadata, 2026-12-03)
 | Model | Licence | Created |

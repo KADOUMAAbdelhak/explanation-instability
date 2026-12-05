@@ -13,6 +13,10 @@ Machine-readable manifest (path, URL, UTC download time, bytes, SHA-256): `data/
 - Header says `Timestamp [ms]`, values are Unix seconds.
 - Citation (verified via Crossref): S. Shen, V. van Beek, A. Iosup, "Statistical Characterization of Business-Critical Workloads Hosted in Cloud Datacenters", 15th IEEE/ACM CCGrid 2015, pp. 465–474, doi:10.1109/CCGrid.2015.60. Plus, as the TU Delft trace-archives page asks (per the user, 2026-12-05), the archive reference: A. Iosup, H. Li, M. Jan, S. Anoep, C. Dumitrescu, L. Wolters, D.H.J. Epema, "The Grid Workloads Archive", Future Generation Computer Systems 24(7):672–686, 2008, doi:10.1016/j.future.2008.02.003 (Crossref-verified 2026-12-05: title, all 7 authors, journal, volume, issue, pages, year match). Cite both.
 
+### Cleaning (AMD-3) — citation wording for the paper
+"Following the cleaning rule of [EAAI manuscript], restricted to the resources modelled here, physically invalid rows (CPU usage outside [0, 100]% or non-finite/negative memory usage) are removed without repair, and VMs with duplicate timestamps are excluded."
+Rule source: the EAAI implementation (TimeTrack-Forecasting-Framework, branch paper/fgcs-validation, head 4fd09a6b11bb, `independent_validation/05_bitbrains_factorial/src/cleaning.py`, `validity_reasons()` and `clean_and_segment()`, last changed b162b8907f5f), as stated by the user; not read by this project. Disk-write and network conditions not applied; EAAI segment logic not adopted (DECISIONS.md AMD-3).
+
 ## Azure Public Dataset V2 (VM traces, 2019) — downloaded 2026-12-03 (16:3x–20:30 UTC), 206/206 files, sizes match, SHA-256 per file in data/MANIFEST.tsv
 
 - Link list: https://github.com/Azure/AzurePublicDataset/blob/master/AzurePublicDatasetLinksV2.txt (206 files, GitHub release `dataset-v2`).

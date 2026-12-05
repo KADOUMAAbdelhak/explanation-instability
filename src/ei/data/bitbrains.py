@@ -50,6 +50,43 @@ def is_eligible(prof_row: dict, coverage_min: float = 0.95) -> bool:
     return prof_row["first_ts"] < s + 3600 and prof_row["last_ts"] >= e - 3600 and prof_row["slot_coverage"] >= coverage_min
 
 
+EXCLUSION_ORDER = ("duplicates", "presence", "coverage", "interval", "constant_cpu")
+
+
+def eligibility(raw: pd.DataFrame, rule) -> dict:
+    """AMD-2 + AMD-3 eligibility of one VM, reasons checked sequentially in EXCLUSION_ORDER.
+    raw = all rows of the VM (read_vm); rule = cleaning predicate. Returns {"reason": None | str, ...stats}."""
+    from ei.data.cleaning import apply_rule
+
+    s, e = window_bounds()
+    out = {"reason": None, "dup_ts": int(raw["ts"].duplicated().sum())}
+    kept, rep = apply_rule(raw, rule)
+    out["invalid_rows"] = rep["invalid"]
+    ts = kept["ts"].to_numpy()
+    d = np.diff(ts)
+    out.update(first_ts=int(ts[0]) if len(ts) else None, last_ts=int(ts[-1]) if len(ts) else None,
+               dt_median=float(np.median(d)) if len(d) else np.nan)
+    if len(kept):
+        _, c = to_grid(kept, s, e, ["cpu_pct"])
+        out["coverage"] = c["observed_slots"] / c["n_slots"]
+    else:
+        out["coverage"] = 0.0
+    w = kept.loc[(kept["ts"] >= s) & (kept["ts"] < s + 7 * 86400), "cpu_pct"]
+    out["cpu_nunique_days1_7"] = int(w.nunique())
+    checks = {
+        "duplicates": out["dup_ts"] == 0,
+        "presence": len(ts) > 0 and ts[0] < s + 3600 and ts[-1] >= e - 3600,
+        "coverage": out["coverage"] >= 0.95,
+        "interval": abs(out["dt_median"] - SLOT_S) <= 1,
+        "constant_cpu": out["cpu_nunique_days1_7"] > 1,
+    }
+    for r in EXCLUSION_ORDER:
+        if not checks[r]:
+            out["reason"] = r
+            break
+    return out
+
+
 def to_grid(df: pd.DataFrame, t_start: int, t_end: int, value_cols: list[str]) -> tuple[pd.DataFrame, dict]:
     """Map raw readings onto the 5-minute grid [t_start, t_end).
 

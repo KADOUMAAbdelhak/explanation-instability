@@ -1,0 +1,55 @@
+{
+ "eaai": {
+  "n_total": 500,
+  "eligible": 329,
+  "excluded_sequential": {
+   "duplicates": 49,
+   "presence": 91,
+   "coverage": 21,
+   "interval": 0,
+   "constant_cpu": 10
+  }
+ },
+ "len": {
+  "n_total": 500,
+  "eligible": 347,
+  "excluded_sequential": {
+   "duplicates": 49,
+   "presence": 93,
+   "coverage": 2,
+   "interval": 0,
+   "constant_cpu": 9
+  }
+ },
+ "cohorts": {
+  "development": 50,
+  "confirmatory": 279
+ },
+ "lenient_vs_primary": {
+  "both": 328,
+  "primary_only": 1,
+  "lenient_only": 19,
+  "confirmatory_also_lenient_eligible": 278
+ },
+ "interval_check_raw_vs_cleaned_disagree": 9,
+ "cpu_gt100_in_eligible": {
+  "vms_with_any": 25,
+  "rows_total": 532,
+  "share_of_slots_quantiles_among_affected": {
+   "0.0": 4e-05,
+   "0.5": 0.00019,
+   "0.9": 0.00119,
+   "1.0": 0.00916
+  },
+  "share_of_top5pct_quantiles_among_affected": {
+   "0.0": 0.0008,
+   "0.5": 0.004,
+   "0.9": 0.0248,
+   "1.0": 0.1874
+  },
+  "by_cohort_vms_with_any": {
+   "development": 2,
+   "confirmatory": 23
+  }
+ }
+}

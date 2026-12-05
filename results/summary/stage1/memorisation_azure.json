@@ -1,5 +1,6 @@
 {
  "corpus": "azure",
+ "train_stride_h": 1,
  "n_vms": 20,
  "n_probes": 80,
  "n_replacements": 10,
@@ -101,5 +102,5 @@
   "n_clusters": 20
  },
  "flag_memorisation": false,
- "runtime_s": 94.9
+ "runtime_s": 72.6
 }

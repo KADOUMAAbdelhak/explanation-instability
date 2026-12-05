@@ -9,8 +9,12 @@ Per probe (primary probe origins, §5 rule in src/ei/data/probes.py, zero impute
   L1-penalised quantile regression τ = 0.95) with the lower validation p95 MAE. Provisional: untuned except the L1 penalty.
 - Relative degradation D = (MAE_pert − MAE_orig) / MAE_orig. Flag if D_chronos − D_L* ≥ 10 pp.
 - CI: cluster bootstrap, 2,000 resamples. Azure primary clusters = subscriptions (AMD-14); VM clusters as sensitivity.
+  Bitbrains: VM clusters (no subscription information).
+- Bitbrains (AMD-3 primary cleaning, AMD-4 local calendar, AMD-6/13 static buckets): L* trained on origins whose
+  horizon lies in days 15–84 (hold-out days 85–91 never used), every 4th hour (STRIDE) to keep the quantile LP small;
+  validation origins from day 82 on.
 
-Usage: python scripts/stage1/memorisation_probe.py azure
+Usage: python scripts/stage1/memorisation_probe.py {azure|bitbrains}
 """
 import hashlib
 import json
@@ -28,18 +32,34 @@ from sklearn.preprocessing import StandardScaler
 
 from ei.data import prep, probes
 from ei.data.azure import N_SLOTS, SLOT_S, read_vmtable
-from ei.data.buckets import CORE_LABELS, MEM_LABELS, code
-from ei.data.calendar import azure_calendar, azure_origin_t
+from ei.data.bitbrains import read_vm, to_grid, window_bounds
+from ei.data.buckets import (
+    CORE_LABELS,
+    KB_PER_GB,
+    MEM_LABELS,
+    code,
+    core_bucket,
+    mem_bucket_gb,
+    static_mode,
+)
+from ei.data.calendar import (
+    azure_calendar,
+    azure_origin_t,
+    bitbrains_calendar,
+    bitbrains_origin_unix,
+)
+from ei.data.cleaning import EAAI_RULE
 from ei.stats.bootstrap import cluster_bootstrap
 
 CORPUS = sys.argv[1]
-if CORPUS != "azure":
-    sys.exit("Bitbrains waits for AMD-P3 (cleaning rule)")
+assert CORPUS in ("azure", "bitbrains")
 D = Path(os.environ["EI_DATA"]); OUT = Path("results/summary/stage1"); OUT.mkdir(parents=True, exist_ok=True)
 SIGMA, R, FLAG_PP = 0.05, 5, 10.0
 TRAIN_K0 = 14 * 24          # first training origin: day 15 00:00 (horizons never overlap days 8–14)
-VAL_K0 = 27 * 24            # validation origins: days 28–29
-LAST_K = N_SLOTS // 12 - 24  # last origin with a full horizon inside the grid
+if CORPUS == "azure":
+    VAL_K0, LAST_K, STRIDE = 27 * 24, N_SLOTS // 12 - 24, 1   # validation days 28–29; last full horizon in grid
+else:
+    VAL_K0, LAST_K, STRIDE = 81 * 24, 84 * 24 - 24, 4          # horizons end by day 84 (hold-out excluded)
 t_start = time.time()
 
 
@@ -48,16 +68,37 @@ def seed_of(*parts) -> int:
 
 
 # ---------- data ----------
-coh = json.loads(Path("cohorts/azure_cohorts.json").read_text())
+coh = json.loads(Path(f"cohorts/{CORPUS}_cohorts.json").read_text())
 dev = coh["development"]
-vmt = read_vmtable(D / "raw/azure/trace_data_vmtable_vmtable.csv.gz").set_index("vmid").loc[dev]
-tab = ds.dataset(D / "processed/azure/readings").to_table(
-    columns=["timestamp", "vmid", "avgcpu"], filter=ds.field("vmid").isin(dev)).to_pandas()
+grids, static, cluster = {}, {}, {}
+if CORPUS == "azure":
+    vmt = read_vmtable(D / "raw/azure/trace_data_vmtable_vmtable.csv.gz").set_index("vmid").loc[dev]
+    tab = ds.dataset(D / "processed/azure/readings").to_table(
+        columns=["timestamp", "vmid", "avgcpu"], filter=ds.field("vmid").isin(dev)).to_pandas()
+    for vm, g in tab.groupby("vmid"):
+        grid = np.full(N_SLOTS, np.nan)
+        grid[(g.timestamp.to_numpy() // SLOT_S).astype(int)] = g.avgcpu.to_numpy()
+        grids[vm] = grid
+        static[vm] = [code(vmt.loc[vm, "vmcorecountbucket"], CORE_LABELS), code(vmt.loc[vm, "vmmemorybucket"], MEM_LABELS)]
+        cluster[vm] = vmt.loc[vm, "subscriptionid"]
+    cal_of = lambda K: azure_calendar([K * 3600]).iloc[0]
+    K_of = lambda d, hr: azure_origin_t(d, hr) // 3600
+else:
+    s, e = window_bounds()
+    for vm in dev:
+        raw = read_vm(D / "raw/bitbrains/extracted", vm)
+        kept = raw[~EAAI_RULE(raw)]
+        grids[vm] = to_grid(kept, s, e, ["cpu_pct"])[0]["cpu_pct"].to_numpy(dtype=float)
+        w = raw[(raw.ts >= s) & (raw.ts < s + 7 * 86400) & (raw.cpu_cores > 0) & (raw.mem_cap_kb > 0)]  # AMD-6 window
+        static[vm] = [code(static_mode(pd.Series(core_bucket(w.cpu_cores)), CORE_LABELS), CORE_LABELS),
+                      code(static_mode(pd.Series(mem_bucket_gb(w.mem_cap_kb / KB_PER_GB)), MEM_LABELS), MEM_LABELS)]
+        cluster[vm] = vm
+    t0 = bitbrains_origin_unix(1, 0)
+    cal_of = lambda K: bitbrains_calendar([t0 + K * 3600]).iloc[0]
+    K_of = lambda d, hr: (d - 1) * 24 + hr  # no DST change inside the trace (AMD-4)
 
 rows = []  # one row per (vm, origin)
-for vm, g in tab.groupby("vmid"):
-    grid = np.full(N_SLOTS, np.nan)
-    grid[(g.timestamp.to_numpy() // SLOT_S).astype(int)] = g.avgcpu.to_numpy()
+for vm, grid in grids.items():
     h = prep.hourly(grid)
     for K in range(prep.CONTEXT_H, LAST_K + 1):
         x = prep.origin_inputs(h, K)
@@ -71,22 +112,21 @@ print(f"dev VMs {O.vm.nunique()}, admissible origins {len(O)}", flush=True)
 # ---------- probes ----------
 plist, plog = [], []
 for vm in dev:
-    ok = lambda d, hr, vm=vm: (vm, azure_origin_t(d, hr) // 3600) in O.index and O.loc[(vm, azure_origin_t(d, hr) // 3600), "imp"] == 0
-    p, log = probes.select_probes("azure", vm, ok)
-    plist += [(vm, d, hr, azure_origin_t(d, hr) // 3600) for d, hr in p]; plog += log
+    ok = lambda d, hr, vm=vm: (vm, K_of(d, hr)) in O.index and O.loc[(vm, K_of(d, hr)), "imp"] == 0
+    p, log = probes.select_probes(CORPUS, vm, ok)
+    plist += [(vm, d, hr, K_of(d, hr)) for d, hr in p]; plog += log
 P = pd.DataFrame(plist, columns=["vm", "day", "hour", "K"])
 print(f"probes {len(P)}, replacements logged {len(plog)}", flush=True)
 
 
 # ---------- features ----------
 def feats(mean, p95, K, vm):
-    cal = azure_calendar([K * 3600]).iloc[0]
+    cal = cal_of(K)
     hr = np.eye(24)[int(cal.hour)]; wd = np.eye(7)[int(cal.weekday)]
-    st = [code(vmt.loc[vm, "vmcorecountbucket"], CORE_LABELS), code(vmt.loc[vm, "vmmemorybucket"], MEM_LABELS)]
-    return np.r_[mean, p95, hr, wd, st]
+    return np.r_[mean, p95, hr, wd, static[vm]]
 
 
-tr = O[O.K >= TRAIN_K0]
+tr = O[(O.K >= TRAIN_K0) & (O.K <= LAST_K) & ((O.K - TRAIN_K0) % STRIDE == 0)]
 X = np.stack([feats(r.mean, r.p95, r.K, r.vm) for r in tr.itertuples()]); y = tr.y.to_numpy()
 is_val = (tr.K >= VAL_K0).to_numpy()
 
@@ -127,7 +167,7 @@ for p in P.itertuples():
     sd_m, sd_p = np.std(o["mean"]), np.std(o["p95"])
     variants = [("orig", -1, o["mean"], o["p95"])]
     for r in range(R):
-        rng = np.random.default_rng(seed_of("azure", p.vm, p.day, p.hour, r))
+        rng = np.random.default_rng(seed_of(CORPUS, p.vm, p.day, p.hour, r))
         variants.append(("pert", r, o["mean"] + rng.normal(0, SIGMA * sd_m, 168), o["p95"] + rng.normal(0, SIGMA * sd_p, 168)))
     for kind, r, m_, p_ in variants:
         recs.append({"vm": p.vm, "day": p.day, "hour": p.hour, "K": p.K, "y": o["y"], "variant": kind, "rep": r,
@@ -140,7 +180,7 @@ for k in ["chronos2", *models]:
     E[f"ae_{k}"] = (E[f"pred_{k}"] - E.y).abs()
 
 vms = sorted(P.vm.unique())
-sub = vmt.loc[vms, "subscriptionid"].to_numpy()
+sub = np.array([cluster[v] for v in vms])
 idx_rows = {v: E.index[E.vm == v].to_numpy() for v in vms}
 
 
@@ -150,7 +190,7 @@ def degr(model, vm_idx, denom="orig"):
     return 100 * (mp - mo) / (mo if denom == "orig" else mp)
 
 
-res = {"corpus": "azure", "n_vms": len(vms), "n_probes": len(P), "n_replacements": len(plog), "noise_sigma_factor": SIGMA,
+res = {"corpus": CORPUS, "train_stride_h": STRIDE, "n_vms": len(vms), "n_probes": len(P), "n_replacements": len(plog), "noise_sigma_factor": SIGMA,
        "replicates": R, "L_star": lstar, "L_star_alpha": float(best.loc[lstar, "alpha"]), "selection": S.to_dict("records"),
        "train_rows": len(X), "mae": {}, "degradation_pct": {}, "degradation_pct_alt_denominator_mae_pert": {}}
 allv = np.arange(len(vms))
@@ -159,12 +199,13 @@ for k in ["chronos2", *models]:
     res["degradation_pct"][k] = degr(k, allv)
     res["degradation_pct_alt_denominator_mae_pert"][k] = degr(k, allv, "pert")
 diff = lambda i: degr("chronos2", i) - degr(lstar, i)
-for name, cl in [("subscription_primary", sub), ("vm_sensitivity", np.array(vms))]:
+boots = [("subscription_primary", sub), ("vm_sensitivity", np.array(vms))] if CORPUS == "azure" else [("vm_primary", np.array(vms))]
+for name, cl in boots:
     b = cluster_bootstrap(diff, cl, seed=20261205)
     res[f"diff_pp_{name}"] = {"estimate": b["estimate"], "ci95": b["ci"], "n_clusters": b["n_clusters"]}
-res["flag_memorisation"] = bool(res["diff_pp_subscription_primary"]["estimate"] >= FLAG_PP)
+res["flag_memorisation"] = bool(res[f"diff_pp_{boots[0][0]}"]["estimate"] >= FLAG_PP)
 res["runtime_s"] = round(time.time() - t_start, 1)
 print(json.dumps(res, indent=1, default=float))
-(OUT / "memorisation_azure.json").write_text(json.dumps(res, indent=1, default=float))
-E.drop(columns=[]).to_csv(OUT / "memorisation_azure_probes.csv", index=False)
-pd.DataFrame(plog).to_csv(OUT / "memorisation_azure_probe_replacements.csv", index=False)
+(OUT / f"memorisation_{CORPUS}.json").write_text(json.dumps(res, indent=1, default=float))
+E.to_csv(OUT / f"memorisation_{CORPUS}_probes.csv", index=False)
+pd.DataFrame(plog).to_csv(OUT / f"memorisation_{CORPUS}_probe_replacements.csv", index=False)
