@@ -69,4 +69,52 @@ No confirmatory-cohort data have been modelled, attributed or inspected for resu
 
 ## Pilot 2 (design v3.2)
 
-Outcome: not yet run. To be filled in from results/summary/stage2_pilot2/ once it has run.
+**Run:** 2026-12-06. Tuning ran 14:55–15:24 and the selections were frozen in commit ab12282. The 183 runs (61 per model) ran 18:22–22:43, under caffeinate, on a quiet machine. Logs: data/logs/pilot2_tune.log, data/logs/pilot2_runs.log and data/logs/analyse_pilot2.log. A second run of the analysis reproduced pilot2_summary.json byte for byte.
+
+**Outcome: KILL.** No model reaches E ≥ 0.10 TV. Every floor is usable (F ≤ 0.25), so the kill comes from the effect size alone.
+
+| Model | E (TV; 95% VM-cluster CI) | Median TV_retrain | Floor F_m (TV) | Floor source (v1 / v6 / v11) | n̄ |
+|---|---|---|---|---|---|
+| LightGBM | 0.069 (0.051 to 0.091) | 0.120 | 0.051 | pert / pert / pert | 10 |
+| DLinear | −0.012 (−0.025 to −0.007) | 0.061 | 0.073 | pert / seed / seed | 8 |
+| PatchTST | −0.017 (−0.022 to 0.002) | 0.092 | 0.109 | pert / pert / seed | 8 |
+
+LightGBM's retraining instability is reliably above its floor: the CI excludes 0. But the excess, 0.069 TV with an upper CI of 0.091, is below the pre-declared minimum relevant effect of 0.10.
+
+**Secondary measures:**
+
+| Model | Median τ (retrain) | Median top-3 Jaccard (retrain) | τ seed floor (v1/v6/v11) | τ perturbation floor (v1/v6/v11) |
+|---|---|---|---|---|
+| LightGBM | 0.844 | 1.000 | 1.000 / 1.000 / 1.000 | 0.867 / 0.822 / 0.933 |
+| DLinear | 0.643 | 0.625 | 0.929 / 0.393 / 0.679 | 0.500 / 0.714 / 0.821 |
+| PatchTST | 0.625 | 0.750 | 0.679 / 0.679 / 0.714 | 0.643 / 0.643 / 0.750 |
+
+**VM-bootstrap diagnostic (descriptive, not used in E):** median pairwise TV at v1 / v6 / v11 was:
+- LightGBM: 0.372 / 0.239 / 0.205.
+- DLinear: 0.198 / 0.205 / 0.154.
+- PatchTST: 0.168 / 0.131 / 0.109.
+
+It is larger than the perturbation floor for every model, which is consistent with the pilot-1 diagnosis that the bootstrap changes the training population more than a weekly refit does.
+
+**Accuracy** (p95 MAE and pinball₀.₉₅, row-weighted over the 11 weekly evaluation windows; not part of go/kill):
+
+| Method | p95 MAE | Pinball₀.₉₅ |
+|---|---|---|
+| Persistence | 1.344 | 0.377 |
+| EWMA (tuned α 0.875) | 1.380 | 0.390 |
+| PatchTST | 1.542 | 0.401 |
+| Seasonal naive | 1.862 | 0.560 |
+| DLinear | 2.052 | 0.549 |
+| LightGBM | 2.149 | 0.680 |
+
+Even after tuning, persistence remains the most accurate method.
+
+**Checks:**
+- The largest Shapley efficiency error on any run is 2.8e-14.
+- Total compute: PatchTST took 3.1 h of fitting and 1.1 h of Shapley; LightGBM and DLinear took under 11 min together.
+
+**Not run, as the after-KILL rule requires:** the sustained Shapley timing, the Chronos-2 fine-tuning timing, the compute plan and the K / probe-count fallback.
+
+**Consequence:** under the author's rule, study (a) stops permanently. No further fixes are proposed.
+
+**Outputs:** results/summary/stage2_pilot2/ (pilot2_summary.json, pilot2_accuracy.csv, pilot2_stability_pairs.csv, pilot2_floors.csv and pilot2_timings.csv). Raw per-run outputs are in artifacts/pilot2/runs/ (not committed).

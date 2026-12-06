@@ -1,9 +1,13 @@
 # STATUS.md
 
-Updated: 2026-12-05
+Updated: 2026-12-06
 
-**Current stage:** Stage 2, pilot 2 (design v3.2, AMD-18). Pilot 1 = KILL (stands). Pilot 2 pre-registered (8f5b0f6). Tuning DONE 2026-12-06 14:55–15:24 on a quiet machine (log data/logs/pilot2_tune.log); selections frozen in results/summary/stage2_pilot2/tuning_selected.json (committed). Validation p95 MAE (days 22–30): EWMA α 0.875 → 0.728; LightGBM c06 → 2.060; DLinear c13 → 1.994; PatchTST c11 → 2.003; persistence 0.684 on the same rows. Pilot-2 runs NOT STARTED: machine check failed at 15:25 (VM ~530% CPU, Python 3.11 ~93%). Waiting for the user to say the machine is free.
-To run (after the machine is quiet; re-check free space ≥ 20 GB): `caffeinate -dimsu scripts/stage2/run_pilot2.sh tune` → commit results/summary/stage2_pilot2/tuning_selected.json (freeze) → `caffeinate -dimsu scripts/stage2/run_pilot2.sh runs` (refuses to start until the selection is committed) → `scripts/stage2/analyse_pilot2.py` → report go/kill and STOP. After KILL: stop permanently. After GO only: sustained timing + Chronos-2 timing, compute plan, then STOP for Stage 3.
+**Current stage:** Stage 2, pilot 2: DONE, outcome **KILL** (2026-12-06). Per the author's rule, study (a) stops permanently; no further fixes are proposed. Waiting for the user.
+- Runs: 183 (61 per model), 18:22–22:43 on a quiet machine (free space 25 GB, AC power, caffeinate). Analysis reproduced byte-identically.
+- E (TV; 95% VM-cluster CI): LightGBM 0.069 (0.051 to 0.091), F 0.051; DLinear −0.012 (−0.025 to −0.007), F 0.073; PatchTST −0.017 (−0.022 to 0.002), F 0.109. All floors usable (≤ 0.25). No model reaches E ≥ 0.10.
+- Accuracy (p95 MAE): persistence 1.344 < tuned EWMA 1.380 < PatchTST 1.542 < seasonal naive 1.862 < DLinear 2.052 < LightGBM 2.149.
+- Not run (after-KILL rule): sustained timing, Chronos-2 timing, compute plan, K / probe-count fallback.
+- Full record: docs/pilot_history.md; outputs: results/summary/stage2_pilot2/.
 
 ## Done
 - SSD checked: /Volumes/SAMSUNG mounted, APFS, writable, ~690 GiB free.
@@ -22,5 +26,5 @@ To run (after the machine is quiet; re-check free space ≥ 20 GB): `caffeinate 
 - Internal disk (re-checked 2026-12-05, after the Bitbrains work): 19 GiB = 20.9 GB free; swap 4.0 of 5.1 GB used. Unchanged since the morning check; just above the 20 GB minimum. Re-check before any long run.
 
 ## Next action
-After approval: Stage 2 pilot (DESIGN §11) on the 50 Bitbrains development VMs — LightGBM, DLinear, PatchTST; R0, R0b, R1; timings under sustained load.
+None. Study (a) stopped after the pilot-2 KILL (author's pre-declared rule). Waiting for the user's decision on what comes next.
 - 2026-12-05 16:20: one `uv run` was launched without sourcing env.sh. uv rebuilt .venv against a Python it downloaded to ~/.local/share/uv/python/cpython-3.12.16 and wrote package archives to ~/.cache/uv (internal free space went from 15 to 14 GB). The venv was rebuilt on the SSD (`uv sync --frozen` with env.sh, which uses the SSD Python), and all 34 tests pass. With the user's OK, the stray files were deleted (113 cache archives, 1.5 GB, plus the Python 3.12.16 install and its symlink); pre-existing uv files were left alone. Internal free space afterwards: 22 GB. The SSD venv is intact and 34 tests pass.
