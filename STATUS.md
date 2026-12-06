@@ -2,7 +2,7 @@
 
 Updated: 2026-12-05
 
-**Current stage:** Stage 2, pilot 2 (design v3.2, AMD-18). Pilot 1 = KILL (stands; results/summary/stage2/). Pilot 2 is pre-registered (commit 8f5b0f6, DECISIONS.md PREREG-P2) and implemented (45 tests pass). NOT STARTED: the machine check failed on 2026-12-05 22:46 (other heavy workloads: a Python 3.11 process at ~60% CPU and a VM at ~55%; swap 5.0/6.0 GB; internal free space 21 GB is fine). Waiting for the user to say the machine is free.
+**Current stage:** Stage 2, pilot 2 (design v3.2, AMD-18). Pilot 1 = KILL (stands). Pilot 2 pre-registered (8f5b0f6). Tuning DONE 2026-12-06 14:55–15:24 on a quiet machine (log data/logs/pilot2_tune.log); selections frozen in results/summary/stage2_pilot2/tuning_selected.json (committed). Validation p95 MAE (days 22–30): EWMA α 0.875 → 0.728; LightGBM c06 → 2.060; DLinear c13 → 1.994; PatchTST c11 → 2.003; persistence 0.684 on the same rows. Pilot-2 runs NOT STARTED: machine check failed at 15:25 (VM ~530% CPU, Python 3.11 ~93%). Waiting for the user to say the machine is free.
 To run (after the machine is quiet; re-check free space ≥ 20 GB): `caffeinate -dimsu scripts/stage2/run_pilot2.sh tune` → commit results/summary/stage2_pilot2/tuning_selected.json (freeze) → `caffeinate -dimsu scripts/stage2/run_pilot2.sh runs` (refuses to start until the selection is committed) → `scripts/stage2/analyse_pilot2.py` → report go/kill and STOP. After KILL: stop permanently. After GO only: sustained timing + Chronos-2 timing, compute plan, then STOP for Stage 3.
 
 ## Done

@@ -1,0 +1,50 @@
+{
+ "ewma": {
+  "index": 0,
+  "val_p95_mae": 0.728214604817977,
+  "config": {
+   "alpha": 0.874692801308566
+  }
+ },
+ "lightgbm": {
+  "index": 6,
+  "val_p95_mae": 2.060001810237543,
+  "config": {
+   "learning_rate": 0.013162127596379069,
+   "num_leaves": 15,
+   "min_data_in_leaf": 100,
+   "n_estimators": 200,
+   "lambda_l2": 0.3537209814360379,
+   "feature_fraction": 1.0,
+   "bagging_fraction": 1.0,
+   "bagging_freq": 0
+  }
+ },
+ "dlinear": {
+  "index": 13,
+  "val_p95_mae": 1.994045526891934,
+  "config": {
+   "lr": 0.00023906714189397469,
+   "weight_decay": 0.022089479921438934,
+   "batch": 512,
+   "kernel": 49,
+   "epochs": 15
+  }
+ },
+ "patchtst": {
+  "index": 11,
+  "val_p95_mae": 2.0028757081175623,
+  "config": {
+   "lr": 0.00015308364743078123,
+   "weight_decay": 0.0024829197833970093,
+   "batch": 128,
+   "patch": 24,
+   "stride": 12,
+   "d": 128,
+   "layers": 3,
+   "heads": 4,
+   "dropout": 0.1,
+   "epochs": 30
+  }
+ }
+}
