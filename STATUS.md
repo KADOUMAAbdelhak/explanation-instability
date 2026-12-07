@@ -1,8 +1,12 @@
 # STATUS.md
 
-Updated: 2026-12-06
+Updated: 2026-12-07
 
-**Current stage:** Stage 2, pilot 2: DONE, outcome **KILL** (2026-12-06). Per the author's rule, study (a) stops permanently; no further fixes are proposed. Waiting for the user.
+**Current stage: Closed after pilot 2 KILL** (2026-12-07; DECISIONS.md CLOSE). There will be no confirmatory runs, no fallback and no further amendments. The final report is docs/final_report.md and the repository tag is study-a-closed.
+- Reproducibility check (2026-12-07, fresh `env -i` shell with env.sh): 45 tests pass, and `analyse_pilot2.py` rerun on the saved raw outputs reproduced pilot2_summary.json byte for byte (SHA-256 a512bcc2…4e96a6), with all five pilot-2 output files identical to the commit. Log: data/logs/repro_check_close.log.
+- Storage: nothing deleted; sizes reported to the user for a later decision.
+
+Pilot 2 (2026-12-06), outcome KILL:
 - Runs: 183 (61 per model), 18:22–22:43 on a quiet machine (free space 25 GB, AC power, caffeinate). Analysis reproduced byte-identically.
 - E (TV; 95% VM-cluster CI): LightGBM 0.069 (0.051 to 0.091), F 0.051; DLinear −0.012 (−0.025 to −0.007), F 0.073; PatchTST −0.017 (−0.022 to 0.002), F 0.109. All floors usable (≤ 0.25). No model reaches E ≥ 0.10.
 - Accuracy (p95 MAE): persistence 1.344 < tuned EWMA 1.380 < PatchTST 1.542 < seasonal naive 1.862 < DLinear 2.052 < LightGBM 2.149.
@@ -26,5 +30,5 @@ Updated: 2026-12-06
 - Internal disk (re-checked 2026-12-05, after the Bitbrains work): 19 GiB = 20.9 GB free; swap 4.0 of 5.1 GB used. Unchanged since the morning check; just above the 20 GB minimum. Re-check before any long run.
 
 ## Next action
-None. Study (a) stopped after the pilot-2 KILL (author's pre-declared rule). Waiting for the user's decision on what comes next.
+None. Study (a) is closed. Data, artifacts and the venv remain on the SSD until the user decides what to keep.
 - 2026-12-05 16:20: one `uv run` was launched without sourcing env.sh. uv rebuilt .venv against a Python it downloaded to ~/.local/share/uv/python/cpython-3.12.16 and wrote package archives to ~/.cache/uv (internal free space went from 15 to 14 GB). The venv was rebuilt on the SSD (`uv sync --frozen` with env.sh, which uses the SSD Python), and all 34 tests pass. With the user's OK, the stray files were deleted (113 cache archives, 1.5 GB, plus the Python 3.12.16 install and its symlink); pre-existing uv files were left alone. Internal free space afterwards: 22 GB. The SSD venv is intact and 34 tests pass.
