@@ -4,7 +4,7 @@ Updated: 2026-12-07
 
 **Current stage: Paused after pilot 2 KILL — a new confirmatory design (v4) is being prepared in THESIS** (2026-12-07; DECISIONS.md PAUSE, which supersedes CLOSE). The repository is held as it is.
 - Confirmatory-cohort data (Bitbrains confirmatory 279; Azure confirmatory 500) stay untouched: no modelling, attribution or result inspection until the v4 pre-registration is committed.
-- Already in the repository from the superseded CLOSE (commit 90cf2f2, pushed): docs/final_report.md, the README rewrite and the annotated tag study-a-closed. Kept as is pending the user's decision; nothing was deleted.
+- Already in the repository from the superseded CLOSE (commit 90cf2f2, pushed): docs/final_report.md, the README rewrite and the annotated tag study-a-closed. Kept as is by the user's decision (2026-12-07); nothing was deleted.
 - Reproducibility check (2026-12-07, fresh `env -i` shell with env.sh): 45 tests pass, and `analyse_pilot2.py` rerun on the saved raw outputs reproduced pilot2_summary.json byte for byte (SHA-256 a512bcc2…4e96a6), with all five pilot-2 output files identical to the commit. Log: data/logs/repro_check_close.log.
 - Storage: nothing deleted; sizes reported to the user for a later decision.
 
