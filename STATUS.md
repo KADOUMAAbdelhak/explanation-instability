@@ -2,7 +2,9 @@
 
 Updated: 2026-12-07
 
-**Current stage: Closed after pilot 2 KILL** (2026-12-07; DECISIONS.md CLOSE). There will be no confirmatory runs, no fallback and no further amendments. The final report is docs/final_report.md and the repository tag is study-a-closed.
+**Current stage: Paused after pilot 2 KILL — a new confirmatory design (v4) is being prepared in THESIS** (2026-12-07; DECISIONS.md PAUSE, which supersedes CLOSE). The repository is held as it is.
+- Confirmatory-cohort data (Bitbrains confirmatory 279; Azure confirmatory 500) stay untouched: no modelling, attribution or result inspection until the v4 pre-registration is committed.
+- Already in the repository from the superseded CLOSE (commit 90cf2f2, pushed): docs/final_report.md, the README rewrite and the annotated tag study-a-closed. Kept as is pending the user's decision; nothing was deleted.
 - Reproducibility check (2026-12-07, fresh `env -i` shell with env.sh): 45 tests pass, and `analyse_pilot2.py` rerun on the saved raw outputs reproduced pilot2_summary.json byte for byte (SHA-256 a512bcc2…4e96a6), with all five pilot-2 output files identical to the commit. Log: data/logs/repro_check_close.log.
 - Storage: nothing deleted; sizes reported to the user for a later decision.
 
@@ -30,5 +32,5 @@ Pilot 2 (2026-12-06), outcome KILL:
 - Internal disk (re-checked 2026-12-05, after the Bitbrains work): 19 GiB = 20.9 GB free; swap 4.0 of 5.1 GB used. Unchanged since the morning check; just above the 20 GB minimum. Re-check before any long run.
 
 ## Next action
-None. Study (a) is closed. Data, artifacts and the venv remain on the SSD until the user decides what to keep.
+Wait for the user. Study (a) is paused while design v4 is prepared in THESIS. Data, artifacts and the venv remain on the SSD.
 - 2026-12-05 16:20: one `uv run` was launched without sourcing env.sh. uv rebuilt .venv against a Python it downloaded to ~/.local/share/uv/python/cpython-3.12.16 and wrote package archives to ~/.cache/uv (internal free space went from 15 to 14 GB). The venv was rebuilt on the SSD (`uv sync --frozen` with env.sh, which uses the SSD Python), and all 34 tests pass. With the user's OK, the stray files were deleted (113 cache archives, 1.5 GB, plus the Python 3.12.16 install and its symlink); pre-existing uv files were left alone. Internal free space afterwards: 22 GB. The SSD venv is intact and 34 tests pass.
