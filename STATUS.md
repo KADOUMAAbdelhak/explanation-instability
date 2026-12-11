@@ -1,8 +1,8 @@
 # STATUS.md
 
-Updated: 2026-12-07
+Updated: 2026-12-11
 
-**Current stage: Paused after pilot 2 KILL — a new confirmatory design (v4) is being prepared in THESIS** (2026-12-07; DECISIONS.md PAUSE, which supersedes CLOSE). The repository is held as it is.
+**Current stage: Phase 0 (development VMs only) under v4.1** (2026-12-11; DECISIONS.md BASE-3; design/DESIGN_v4.1.md). Confirmatory data (Bitbrains 279, Azure 500) stay untouched: no fitting, attribution or result inspection until the freeze commit and the OSF registration exist. Phase 0 order: LightGBM diagnosis → tuning of all rungs + L* → Chronos-2 timing / rung-6 → sustained Shapley timing → positive control → compute plan. No freeze until the user confirms the literature screening.
 - Confirmatory-cohort data (Bitbrains confirmatory 279; Azure confirmatory 500) stay untouched: no modelling, attribution or result inspection until the v4 pre-registration is committed.
 - Already in the repository from the superseded CLOSE (commit 90cf2f2, pushed): docs/final_report.md, the README rewrite and the annotated tag study-a-closed. Kept as is by the user's decision (2026-12-07); nothing was deleted.
 - Reproducibility check (2026-12-07, fresh `env -i` shell with env.sh): 45 tests pass, and `analyse_pilot2.py` rerun on the saved raw outputs reproduced pilot2_summary.json byte for byte (SHA-256 a512bcc2…4e96a6), with all five pilot-2 output files identical to the commit. Log: data/logs/repro_check_close.log.

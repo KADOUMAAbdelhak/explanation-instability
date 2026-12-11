@@ -8,6 +8,7 @@ Design amendments (changes to design/DESIGN.md content) are labelled AMD-n and r
 
 - 2026-12-05 · BASE-2 · design/DESIGN_v3.2.md = v3.1 + AMD-18 (sections 7, 9, 10, 11). SHA-256 `b77e331cc283ad85e87892687d21860cc6f9257e64b6351a91a1aa9c1c408e88`. Authoritative from 2026-12-05 for pilot 2 onwards; design/DESIGN.md (v3.1) stays byte-identical as the record of the pilot-1 design.
 - 2026-12-05 · PREREG-P2 · Pilot-2 pre-registration commit (design v3.2, AMD-18, IMP-17/18, pilot-2 code): `8f5b0f61df6a8bc856ae07909a820d43d243b3c2` (pushed to origin/main). Every pilot-2 tuning and run postdates it.
+- 2026-12-11 · BASE-3 · design/DESIGN_v4.1.md = DESIGN v4.1 (final freeze candidate, dated 2026-12-08), saved verbatim from the author's pasted text. SHA-256 `a316f6a0ee1067111e8d42c7cd88688d6b4a6291297597df5d545fdefe9149ac`. Authoritative for all confirmatory work and Phase 0; supersedes v3.1 and v3.2, which stay byte-identical as the pilot records. Not yet frozen: the freeze needs Phase 0, the literature screening, the freeze commit and the OSF registration (v4.1 §10). Study (a) resumes from PAUSE under v4.1. · approved by user 2026-12-11
 
 ## Implementation decisions
 - 2026-12-03 · IMP-1 · Repository root = project folder (/Volumes/SAMSUNG/explanation-instability). Large dirs (data/, artifacts/, .venv/, .python/, .cache/) live inside it but are gitignored and blocked by a pre-commit hook. Reason: one root for Claude Code sessions and CLAUDE.md; relative paths stay simple; the hook guards against accidental data commits. · approved by user 2026-12-03 (Stage 0 gate)
