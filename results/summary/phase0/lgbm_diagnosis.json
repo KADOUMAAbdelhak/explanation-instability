@@ -1,0 +1,50 @@
+{
+ "n_train": 10019,
+ "n_val": 7516,
+ "val_days_observed": [
+  22,
+  30
+ ],
+ "default_params_in_code": {
+  "learning_rate": 0.05,
+  "num_leaves": 31,
+  "min_data_in_leaf": 50,
+  "n_estimators": 500,
+  "lambda_l2": "library default 0.0"
+ },
+ "default_among_candidates": false,
+ "min_candidate_lambda_l2": 0.0017114306877135227,
+ "selected": {
+  "index": 6,
+  "val_p95_mae": 2.060001810237543,
+  "config": {
+   "learning_rate": 0.013162127596379069,
+   "num_leaves": 15,
+   "min_data_in_leaf": 100,
+   "n_estimators": 200,
+   "lambda_l2": 0.3537209814360379,
+   "feature_fraction": 1.0,
+   "bagging_fraction": 1.0,
+   "bagging_freq": 0
+  }
+ },
+ "val_mae_default": 2.543706252341857,
+ "train_mae_default": 0.39324035154045384,
+ "val_pred_sd_default": 15.301022438485212,
+ "val_mae_selected_c06": 2.060001810237543,
+ "train_mae_selected_c06": 1.7581301129491018,
+ "val_pred_sd_selected_c06": 9.955689725001317,
+ "val_mae_constant_train_median": 4.062327219940562,
+ "val_mae_persistence": 0.6842617052181228,
+ "target_sd_val": 10.474296612024002,
+ "target": {
+  "train_mean": 6.390203285632299,
+  "train_median": 1.5333333333333334,
+  "val_mean": 4.677351675704772,
+  "val_median": 1.4
+ },
+ "learning_budget_lr_x_trees": {
+  "default": 25.0,
+  "selected": 2.632425519275814
+ }
+}
