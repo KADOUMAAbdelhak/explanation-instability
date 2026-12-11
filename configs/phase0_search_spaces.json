@@ -1,5 +1,5 @@
 {
- "_doc": "Design v4.1 §5.3 tuning spaces (IMP-19). Candidate 0 = 'default'; candidates 1-20 are drawn once from numpy default_rng(20261205 + model_index), one parameter at a time in the listed order: logu = exp(U[log lo, log hi]); u = U[lo, hi]; choice = uniform over options. 'derived' parameters are set from drawn ones. LightGBM, DLinear, PatchTST and EWMA spaces are the design's (same as pilot 2, IMP-17); the others are fixed here before any tuning run.",
+ "_doc": "Design v4.1 §5.3 tuning spaces (IMP-19). Candidate 0 = 'default'; candidates 1-20 are drawn once from numpy default_rng(20261205 + model_index), one parameter at a time in the listed order: logu = exp(U[log lo, log hi]); u = U[lo, hi]; choice = uniform over options; fixed = constant, no draw. 'derived' parameters are set from drawn ones. LightGBM, DLinear, PatchTST and EWMA spaces are the design's (same as pilot 2, IMP-17); the others are fixed here before any tuning run.",
  "seed_base": 20261205,
  "n_random": 20,
  "folds": {"cutoff_days": [21, 35, 49, 63, 77], "val_days": 14, "last_val_day": 84},
@@ -25,8 +25,9 @@
    "default": {"alpha": 1.0},
    "space": [["alpha", "logu", 1e-05, 1.0]]},
   "ebm": {"model_index": 6,
-   "default": {},
-   "space": [["learning_rate", "logu", 0.005, 0.1], ["max_bins", "choice", [256, 512, 1024]], ["interactions", "choice", [0, 10, "5x"]], ["max_leaves", "choice", [2, 3]], ["min_samples_leaf", "choice", [2, 4, 10, 20]], ["smoothing_rounds", "choice", [0, 200, 500]], ["outer_bags", "choice", [7, 14]]]},
+   "default": {"interactions": 10, "outer_bags": 7},
+   "space": [["learning_rate", "logu", 0.005, 0.1], ["max_bins", "choice", [256, 512, 1024]], ["interactions", "choice", [0, 5, 10]], ["max_leaves", "choice", [2, 3]], ["min_samples_leaf", "choice", [2, 4, 10, 20]], ["smoothing_rounds", "choice", [0, 200, 500]], ["outer_bags", "fixed", 7]],
+   "_note": "AMD-19 (2026-12-11): candidate 0 = interpret defaults except interactions 10 and outer_bags 7; outer_bags fixed at 7 (no draw); features = compact 38-feature set (ei.models.features.ebm_features)"},
   "nbeats": {"model_index": 7,
    "default": {"lr": 0.001, "weight_decay": 0.01, "batch": 256, "epochs": 15, "n_blocks": 1, "width": 512, "n_harmonics": 2, "n_basis": 2},
    "space": [["lr", "logu", 0.0001, 0.003], ["weight_decay", "logu", 1e-05, 0.1], ["batch", "choice", [128, 256, 512]], ["n_blocks", "choice", [1, 2, 3]], ["width", "choice", [256, 512]], ["n_harmonics", "choice", [1, 2, 4]], ["n_basis", "choice", [2, 3]], ["epochs", "choice", [15, 30]]]},

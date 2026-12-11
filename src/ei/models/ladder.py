@@ -4,7 +4,7 @@ from the raw input vector (ei.explain.shapley layout, 340 values) and clips its 
 Non-torch rungs (this module never imports torch; LightGBM must not share a process with torch):
 - lasso (rung 1): sklearn Lasso (squared loss + L1) on standardised engineered features;
 - l1q (rung 1): sklearn QuantileRegressor (pinball loss, tau = 0.95, L1 penalty, HiGHS) on the same features;
-- ebm (rung 2): interpret ExplainableBoostingRegressor on the engineered features (library objective, rmse);
+- ebm (rung 2): interpret ExplainableBoostingRegressor on the compact 38-feature set of AMD-19 (library objective, rmse);
 - lightgbm (rung 3): ei.models.lgbm.LGBM.
 Engineered features = the LightGBM pipeline features (raw input + mean and max of each history group per channel),
 computed inside the model from the raw input (§4.2). Torch rungs are in ei.models.deep4.
@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from ei.models.features import lgbm_features
+from ei.models.features import ebm_features, lgbm_features
 
 TORCH_MODELS = ("dlinear", "patchtst", "nbeats", "tft", "itransformer")
 ALL_GROUPS = tuple(range(10))
@@ -54,7 +54,7 @@ class Linear:
         return np.clip(self.m.predict(self.std(lgbm_features(Z).astype(np.float64))), 0.0, 100.0)
 
 
-EBM_DEFAULTS = {}  # candidate 0 = interpret 0.7.8 defaults (learning_rate 0.04, max_bins 1024, interactions "5x", ...)
+EBM_DEFAULTS = {"interactions": 10, "outer_bags": 7}  # AMD-19 candidate 0: interpret 0.7.8 defaults otherwise
 
 
 class EBM:
@@ -68,12 +68,12 @@ class EBM:
 
     def fit(self, X, y, seed: int = 0):
         from interpret.glassbox import ExplainableBoostingRegressor
-        self.m = ExplainableBoostingRegressor(**self.cfg, random_state=seed).fit(lgbm_features(X), y)
+        self.m = ExplainableBoostingRegressor(**self.cfg, random_state=seed).fit(ebm_features(X), y)
         self.steps = -1
         return self
 
     def predict(self, Z):
-        return np.clip(self.m.predict(lgbm_features(Z)), 0.0, 100.0)
+        return np.clip(self.m.predict(ebm_features(Z)), 0.0, 100.0)
 
 
 def make(name: str, cfg: dict | None = None):

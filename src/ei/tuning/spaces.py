@@ -25,6 +25,9 @@ def _draw(rng, kind, args):
     if kind == "u":
         lo, hi = args
         return float(rng.uniform(lo, hi))
+    if kind == "fixed":  # constant, consumes no draw (AMD-19)
+        (val,) = args
+        return val
     if kind == "choice":
         (opts,) = args
         return opts[int(rng.integers(len(opts)))]

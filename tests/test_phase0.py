@@ -57,6 +57,23 @@ def test_linear_models_fit_predict_clip():
         assert p.shape == (300,) and p.min() >= 0 and p.max() <= 100 and m.deterministic
 
 
+def test_ebm_amd19_features_and_space():
+    from ei.models.features import ebm_features, lgbm_features
+    rng = np.random.default_rng(1)
+    X = rng.uniform(0, 50, (20, 340))
+    F = ebm_features(X)
+    assert F.shape == (20, 38)
+    assert np.allclose(F[:, :32], lgbm_features(X)[:, 340:])  # group mean/max G1-G8 per channel
+    assert np.allclose(F[:, 32], X[:, 167]) and np.allclose(F[:, 33], X[:, 335])  # last hour mean, p95
+    assert np.allclose(F[:, 34:], X[:, 336:340])  # hour, weekday, core, memory
+    # mean and p95 of G1 (last 6 h) per channel
+    assert np.allclose(F[:, 0], X[:, 162:168].mean(1), atol=1e-4) and np.allclose(F[:, 16], X[:, 330:336].mean(1), atol=1e-4)
+    c = candidates("ebm")
+    assert c[0] == {"interactions": 10, "outer_bags": 7}
+    assert all(x["outer_bags"] == 7 and x["interactions"] in (0, 5, 10) for x in c[1:])
+    assert len({x["learning_rate"] for x in c[1:]}) == 20
+
+
 def test_deep4_nets_run_and_calendar_series():
     torch = pytest.importorskip("torch")
     from ei.models.deep4 import DeepX, _calendar_series
