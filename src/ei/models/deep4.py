@@ -140,6 +140,8 @@ class DeepX(Deep):
                 i = perm[b * batch:(b + 1) * batch]
                 loss = (self.net(xs[i]) - ys[i]).abs().mean()
                 opt.zero_grad(); loss.backward(); opt.step()
+                if DEVICE == "mps":  # bound the queued-command memory (TFT reached 28 GiB per epoch otherwise; IMP-20)
+                    torch.mps.synchronize()
         self.net.eval()
         self.steps = epochs * nb
         return self
