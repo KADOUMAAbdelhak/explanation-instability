@@ -144,8 +144,11 @@ class DeepX(Deep):
         self.steps = epochs * nb
         return self
 
+    PRED_CHUNK = {"tft": 2048}  # TFT attention over 169 steps: 16,384-row chunks need several GiB on MPS (IMP-20)
+
     @torch.no_grad()
-    def predict(self, Z, chunk: int = 16384):
+    def predict(self, Z, chunk: int | None = None):
+        chunk = chunk or self.PRED_CHUNK.get(self.kind, 16384)
         out = [self.net(torch.tensor(Z[i:i + chunk], dtype=torch.float32, device=DEVICE)).float().cpu().numpy()
                for i in range(0, len(Z), chunk)]
         return np.clip(np.concatenate(out).astype(np.float64), 0.0, 100.0)

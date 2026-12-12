@@ -10,6 +10,7 @@ Outputs: results/summary/phase0/tuning_<model>.csv and the model's entry in resu
 
 Usage: python scripts/phase0/tune.py <model>   (lasso l1q ebm lightgbm dlinear patchtst nbeats tft itransformer ewma)
 """
+import gc
 import json
 import os
 import sys
@@ -61,6 +62,10 @@ for i, cfg in enumerate(cands):
         else:
             m = make(MODEL, cfg).fit(X[tr], y[tr], 0)
             err, n, steps = np.abs(m.predict(X[va]) - y[va]), len(va), int(getattr(m, "steps", -1))
+            del m  # release the fitted model and the MPS cache before the next fit (IMP-20)
+            gc.collect()
+            if "torch" in sys.modules and sys.modules["torch"].backends.mps.is_available():
+                sys.modules["torch"].mps.empty_cache()
         atomic_write(f, {"index": i, "fold": c, "sum_abs": float(err.sum()), "n": n, "mae": float(err.mean()),
                          "n_train": int(len(tr)), "steps": steps, "fit_s": time.time() - t0, "config": cfg})
         print(f"{time.strftime('%H:%M:%S')} {MODEL} c{i:02d} f{c}: MAE {err.mean():.4f} n={n} ({time.time() - t0:.0f}s)",
