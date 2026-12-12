@@ -1,0 +1,14 @@
+REFIT v6, v7 = 49 56
+injected rows in v6 train: 0  in v7 train: 7250 of 38847
+probe K range: 170 308  probes after switch: 0
+beta 1.0: injected shift on v7 injected rows mean|d| 1.02 pp, sd 3.47; target sd 14.05
+beta 8.0: injected shift on v7 injected rows mean|d| 5.33 pp, sd 13.97; target sd 14.05
+beta 0: TV(v6,v7) = 0.1018  (122s)
+G-shares beta0 v6: [0.211 0.143 0.03  0.132 0.125 0.085 0.033 0.223 0.015 0.002]
+G-shares beta0 v7: [0.252 0.11  0.023 0.104 0.176 0.086 0.033 0.19  0.025 0.002]
+beta 0.5: v6 same as beta0 v6: True; G3 share v6 0.030 -> v7 0.042
+beta 1.0: v6 same as beta0 v6: True; G3 share v6 0.030 -> v7 0.062
+beta 2.0: v6 same as beta0 v6: True; G3 share v6 0.030 -> v7 0.094
+beta 4.0: v6 same as beta0 v6: True; G3 share v6 0.030 -> v7 0.140
+beta 8.0: v6 same as beta0 v6: True; G3 share v6 0.030 -> v7 0.161
+G-shares beta8 v7: [0.219 0.072 0.161 0.068 0.117 0.051 0.057 0.222 0.032 0.002]
