@@ -21,8 +21,7 @@
   "itransformer": 0.004446957070316321
  },
  "shapley_notes": {
-  "tft": "PROVISIONAL: no sustained run yet; design assumption 1-2 x PatchTST (upper value used)",
-  "itransformer": "PROVISIONAL: no sustained run yet; design assumption 1-2 x PatchTST (upper value used)"
+  "tft": "PROVISIONAL: no sustained run yet; design assumption 1-2 x PatchTST (upper value used)"
  },
  "bitbrains": {
   "lasso": {
@@ -109,11 +108,11 @@
    "stochastic": true,
    "runs": 76,
    "fit_h": 0.9646438098198392,
-   "shap_primary_h": 13.53083498954773,
-   "shap_holdout_h": 8.189715914726257,
-   "shap_holdout_floor_runs_h": 4.272895259857178,
-   "total_h": 22.685194714093825,
-   "shap_source": "provisional_2x_patchtst"
+   "shap_primary_h": 2.57926846408844,
+   "shap_holdout_h": 1.5611361756324766,
+   "shap_holdout_floor_runs_h": 0.8145058307647705,
+   "total_h": 5.105048449540757,
+   "shap_source": "measured"
   }
  },
  "lenient": {
@@ -221,34 +220,34 @@
   }
  },
  "days": {
-  "bitbrains": 12.183974149052489,
+  "bitbrains": 11.451468054696113,
   "lenient": 1.0763594814948825,
   "azure": 1.0931547343002752,
-  "total": 14.353488364847646,
+  "total": 13.62098227049127,
   "total_with_throttle_20_50pct": [
-   17.224186037817173,
-   21.530232547271467
+   16.345178724589523,
+   20.431473405736906
   ]
  },
- "exceeds_14_days": true,
+ "exceeds_14_days": false,
  "scenarios_days": {
   "base": {
-   "bitbrains": 12.183974149052489,
+   "bitbrains": 11.451468054696113,
    "lenient": 1.0763594814948825,
    "azure": 1.0931547343002752,
-   "total": 14.353488364847646
+   "total": 13.62098227049127
   },
   "fallback1_drop_holdout_floor": {
-   "bitbrains": 11.681999917961347,
+   "bitbrains": 11.093593383150486,
    "lenient": 1.0763594814948825,
    "azure": 1.0931547343002752,
-   "total": 13.851514133756504
+   "total": 13.263107598945643
   },
   "fallback1+2_stride_2h": {
-   "bitbrains": 7.1757970012246455,
+   "bitbrains": 6.587390466413786,
    "lenient": 0.8282468563979091,
    "azure": 0.8486340285724595,
-   "total": 8.852677886195014
+   "total": 8.264271351384155
   }
  }
 }

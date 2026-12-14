@@ -152,14 +152,15 @@ Source: results/summary/phase0/sustained_<model>.csv (scripts/phase0/sustained_t
 | PatchTST | 334 | 57.43 | 56.6–59.0 | 63 |
 | N-BEATS | 79 | 9.76 | 6.1–27.8 | 348 |
 | TFT | – | not yet run | – | – |
-| iTransformer | – | not yet run | – | – |
+| iTransformer | 40 | 21.90 | 17.1–32.6 | 163 |
 | Lasso | 38 | 4.29 | 4.19–5.96 | 65 |
 | L1-quantile | 77 | 5.04 | 4.36–7.39 | 59 |
 | LightGBM | 10 | 16.46 | 15.45–17.43 | 19 |
 | EBM | 120 | 3.87 | 3.80–4.31 | 78 |
 
 No drift under sustained load (PatchTST first pass 59.0 s, last 57.6 s). N-BEATS passes 3–6 overlapped a CPU job
-(compute-plan script); 4 of 348 passes, median unaffected. TFT and iTransformer are pending (next session).
+(compute-plan script); 4 of 348 passes, median unaffected. iTransformer drifted upward over the hour (first pass
+17.1 s, last 24.7 s), consistent with fanless thermal throttling; the median covers the full hour. TFT is pending.
 
 ## 7. Compute plan (§10) — PROVISIONAL
 
@@ -168,14 +169,13 @@ scripts/phase0/compute_plan.py → results/summary/phase0/compute_plan.json. Run
 seconds per training step of the selected configuration (largest tuning fold) × the steps the training rule implies at
 279 VMs; other models linear in rows; Shapley linear in probes. Assumptions are listed in the JSON.
 
-Current projection (TFT and iTransformer Shapley set to the design's upper assumption, 2 × PatchTST):
+Current projection (TFT Shapley still set to the design's upper assumption, 2 × PatchTST; all other inputs measured):
 
 | Scenario | Machine-days |
 |---|---|
-| Base | 14.35 |
-| Fallback 1 (no hold-out-probe Shapley for R0, R0p) | 13.85 |
-| Fallbacks 1 + 2 (deep training origins every 2 h) | 8.85 |
+| Base | 13.62 |
 
 TFT fitting dominates: 192 h of the base (its selected configuration trains 30 epochs at 0.44 s per step; one v11
-fit at 279 VMs ≈ 41,000 steps ≈ 5 h). With the 20–50% throttling allowance the base becomes 17–22 days. No fallback is
-applied yet: the decision waits for the measured TFT and iTransformer Shapley timings.
+fit at 279 VMs ≈ 41,000 steps ≈ 5 h). The base is below 14 days, so no fallback is triggered; the TFT value is an upper
+assumption, so measuring it can only lower the base unless TFT exceeds 2 × PatchTST. With the 20–50% throttling
+allowance the base would be 16.3–20.4 days; §10's trigger is the point projection.
