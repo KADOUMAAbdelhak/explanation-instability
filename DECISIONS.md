@@ -81,6 +81,8 @@ Decided by the user on 2026-12-05 (Stage 1 review). Each AMD-n below is approved
 
 - 2026-12-13 · PC-1 (user decision, "Accept, skip PC runs") · Positive control (§7.7) calibration on L* = Lasso: no β in {0.5, 1, 2, 4, 8} reaches raw TV(v6, v7) ≥ 0.20 (0.104, 0.111, 0.127, 0.159, 0.180; β = 0 baseline 0.102). Per §7.7 the control fails for every model; consequently every P1 "Equivalent" is reported only as "no change detectable by this instrument". The injected chains for L*, LightGBM and PatchTST and the pass-rule analysis are not run (moot under §7.7). No design change. Evidence: results/summary/phase0/pc_calibration.json, pc_calibration_check.txt (scripts/phase0/pc_calibration_check.py).
 
+- 2026-12-14 · RUNG6-1 (pre-specified rule applied, §5.2) · Fine-tuned Chronos-2 dropped: fine-tuning projected 45.2 min per version (> 30; stopped at the 35-min cap after 776 of 1,000 steps) and grouped-Shapley time 21,050 s per version (> 2 × PatchTST's 57.4 s). Evidence: results/summary/phase0/chronos_timing.json.
+
 ### Proposal texts as submitted (2026-12-03), kept for the record
 - AMD-P1 · Bitbrains span is 1 Jul – 29 Sep 2013 local (91 days), not Aug–Sep. Use all of it: day 1 = 1 Jul; hold-out = days 85–91 (23–29 Sep); R1 refits at end of days 14, 21, …, 84 = 11 versions (first refit at day 14, as for Azure). Floor versions: 1st, 6th, 11th.
 - AMD-P2 · Bitbrains eligibility is undefined in §1. Proposal: mirror Azure — present from day 1 to day 91 and ≥ 95% of 5-min slots observed; development = 50 lowest-hash ELIGIBLE VMs. Count: 403 eligible (raw).

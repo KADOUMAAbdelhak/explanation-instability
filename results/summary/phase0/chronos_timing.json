@@ -1,0 +1,20 @@
+{
+ "finetune_steps_done": 776,
+ "finetune_train_s_measured": 2101.343815088272,
+ "finetune_wall_s_measured": 2102.8697080612183,
+ "finetune_s_projected_1000_steps": 2709.443180457833,
+ "predict_batch_s": [
+  13.130321979522705,
+  13.058933019638062,
+  13.055766105651855,
+  13.18141508102417,
+  13.156548023223877,
+  13.869736194610596
+ ],
+ "per_forecast_s": 0.012848191428929567,
+ "shapley_s_per_version_projected": 21050.476837158203,
+ "patchtst_shapley_s_per_version_median": 57.43138790130615,
+ "rule_finetune_le_30min": false,
+ "rule_shapley_le_2x_patchtst": false,
+ "rung6_keep": false
+}

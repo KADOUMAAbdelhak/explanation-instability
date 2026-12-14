@@ -79,3 +79,63 @@ The metric is the same. What differs is the data:
 **Proposed correction to the §5.3 wording, for the author to decide:**
 - Inference 1 (the default was not a candidate) is a fact, but it did not cause the pilot-2 result.
 - Inference 2 (a low-capacity configuration selected on a single small split, then refit on larger windows) is the cause. Its validation window was 9 days, because of the trace gap, not 14.
+
+## 2. Tuning of all rungs (§5.3)
+
+Rolling origin, 5 folds (cutoffs days 21, 35, 49, 63, 77; validation horizons up to day 84), candidate 0 = default plus 20
+random configurations per model (configs/phase0_search_spaces.json, committed before tuning; EBM changed by AMD-19).
+Objective = pooled p95 MAE over all folds' validation rows (50,428 rows); exact ties go to the default.
+Source: results/summary/phase0/tuning_<model>.csv, tuning_selected.json (scripts/phase0/tune.py).
+
+| Model | Selected | Objective | Default (candidate 0) | Default won? |
+|---|---|---|---|---|
+| TFT | c09 | 1.2223 | 1.4408 | no |
+| EWMA (rung 0) | c01 (α 0.8747) | 1.3174 | 1.5278 | no |
+| N-BEATS | c09 | 1.5305 | 1.5620 | no |
+| PatchTST | c12 | 1.5324 | 1.5980 | no |
+| iTransformer | c17 | 1.5337 | 1.8300 | no |
+| LightGBM | c09 | 1.6403 | 1.6640 | no |
+| Lasso | c03 (α 0.0252) | 1.8346 | 2.1635 | no |
+| DLinear | c02 | 2.0035 | 2.0443 | no |
+| EBM | c02 | 2.0479 | 2.2748 | no |
+| L1-quantile | c04 (α 0.0491) | 3.3236 | 21.2909 | no |
+
+The default won for no model. Margins are small for LightGBM (0.024), DLinear (0.041) and N-BEATS (0.032).
+Only TFT beats the rung-0 EWMA.
+
+Implementation events during tuning (no design change): AMD-19 (approved) compact EBM features and space;
+IMP-20: TFT ran out of MPS memory — the CPU queued GPU work ahead of execution (driver memory +0.21 GiB per step);
+fixed by synchronising after each optimiser step (verified: driver memory flat at 3.36 GiB, same speed; refitted
+folds reproduced earlier MAEs exactly). Two interruptions from SSD dropouts; runs resumed from atomic per-fit files.
+
+## 3. L* (§5.1)
+
+L* = the rung-1 model with the lower tuning objective: **Lasso** (1.8346) over L1-quantile (3.3236).
+Source: results/summary/phase0/l_star.json (scripts/phase0/select_lstar.py).
+
+## 6. Positive control (§7.7) — fails at calibration
+
+β calibration on L* (Lasso), chain v6 → v7, raw TV over the 200 primary probes:
+
+| β | 0 (no injection) | 0.5 | 1 | 2 | 4 | 8 |
+|---|---|---|---|---|---|---|
+| TV(v6, v7) | 0.102 | 0.104 | 0.111 | 0.127 | 0.159 | 0.180 |
+| G3 share at v7 (v6: 0.030) | 0.023 | 0.042 | 0.062 | 0.094 | 0.140 | 0.161 |
+
+No β reaches 0.20, so by §7.7 the control fails for every model, and every P1 "Equivalent" is reported only as
+"no change detectable by this instrument". The user accepted this and the injected chains and pass-rule analysis were
+not run (DECISIONS PC-1). Implementation verified: v6 has no injected training rows and identical attributions across
+β; v7 has 7,250 injected rows of 38,847 (19%). Why it falls short: retraining alone already gives TV 0.102; the effect
+is diluted by the expanding window; at β = 8 the injected shift (sd 14.0 pp) equals the target's sd and is clipped at 0.
+Specificity (pre-switch pairs) was not computed, since the chains were not run.
+Source: results/summary/phase0/pc_calibration.json, pc_calibration_check.txt.
+
+## 4. Chronos-2 timing and the rung-6 decision (§5.2)
+
+Fine-tuning on the version-11 window (50 development VMs; library defaults, 1,000 steps), on MPS. The run was stopped
+at the 35-minute cap after 776 steps (2,101 s); projected full run 2,709 s = **45.2 min > 30 min**.
+Shapley cost: 0.01285 s per forecast (median of 5 batches of 1,024 after one warm-up batch) × 8,192 forecasts per
+probe × 200 probes = **21,050 s ≈ 5.8 h per version**, against the limit of 2 × PatchTST's 57.4 s = 114.9 s (183×).
+**Both conditions fail; rung 6 (fine-tuned Chronos-2) is dropped.** The zero-shot anchor is unaffected by this rule.
+Source: results/summary/phase0/chronos_timing.json (scripts/phase0/chronos_timing.py); PatchTST reference
+results/summary/phase0/sustained_patchtst.csv.
