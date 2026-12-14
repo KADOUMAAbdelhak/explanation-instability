@@ -16,7 +16,8 @@ Cost model (assumptions are written into the output):
 - Shapley: median seconds per 200-probe pass under sustained load (sustained_<model>.csv), linear in probe count;
   models without a sustained run use the design's assumption (1-2 x PatchTST) and are marked PROVISIONAL;
 - fallback scenarios (§10): (1) no hold-out-probe Shapley for R0 and R0p; (2) plus deep-model training rows halved
-  (origins every 2 h), all regimes;
+  (origins every 2 h), all regimes; then the v3.1 Shapley fallback, only if Shapley alone > 10 days:
+  (3) K = 8 draws (Shapley x 0.5), (4) 2 probes per VM (Shapley x 0.5 again);
 - no throttling factor is applied in the point estimate; the design's 20-50% band is reported separately.
 Output: results/summary/phase0/compute_plan.json
 """
@@ -123,7 +124,7 @@ def plan(m, n_of_v, versions, floor, probes_primary, probes_holdout, regimes):
 ALL = ("R0b", "R0v")
 
 
-def scenario(drop_holdout_floor: bool, stride: int):
+def scenario(drop_holdout_floor: bool, stride: int, shap_factor: float = 1.0):
     global STRIDE
     STRIDE = stride
     bb = {m: plan(m, lambda v: n_dev[v] * N_BB / N_DEV, range(1, 12), FLOOR, 1116, 1116, ALL) for m in BB_MODELS}
@@ -132,14 +133,21 @@ def scenario(drop_holdout_floor: bool, stride: int):
     if drop_holdout_floor:
         for x in bb.values():
             x["total_h"] -= x["shap_holdout_floor_runs_h"]; x["shap_holdout_h"] -= x["shap_holdout_floor_runs_h"]
+    shap_h = 0.0
+    for dd in (bb, le, az):  # v3.1 Shapley fallback: K = 8 halves, 2 probes per VM halves again (primary and hold-out)
+        for x in dd.values():
+            sh = x["shap_primary_h"] + x["shap_holdout_h"]
+            x["total_h"] -= sh * (1 - shap_factor); shap_h += sh * shap_factor
     d = {k: sum(x["total_h"] for x in v.values()) / 24 for k, v in (("bitbrains", bb), ("lenient", le), ("azure", az))}
     d["total"] = sum(d.values())
+    d["shapley_only"] = shap_h / 24
     return d
 
 
 az_n = {v: N_AZ * 24 * (AZ_REFIT[v - 1] - 8) for v in (1, 2, 3)}
 scen = {"base": scenario(False, 1), "fallback1_drop_holdout_floor": scenario(True, 1),
-        "fallback1+2_stride_2h": scenario(True, 2)}
+        "fallback1+2_stride_2h": scenario(True, 2),
+        "fallback1+2+K8": scenario(True, 2, 0.5), "fallback1+2+K8+2probes_per_vm": scenario(True, 2, 0.25)}
 STRIDE = 1
 bb = {m: plan(m, lambda v: n_dev[v] * N_BB / N_DEV, range(1, 12), FLOOR, 1116, 1116, ALL) for m in BB_MODELS}
 le = {m: plan(m, lambda v: n_dev[v] * N_LEN / N_DEV, range(1, 12), FLOOR, 1112, 0, ()) for m in LENIENT}
@@ -164,5 +172,5 @@ for name, d in (("BITBRAINS", bb), ("LENIENT", le), ("AZURE", az)):
         print(f"{m:13s} {x['runs']:4d} {x['fit_h']:8.1f} {x['shap_primary_h']:8.1f} {x['shap_holdout_h']:8.1f} "
               f"{x['total_h']:8.1f}  {x['shap_source']}")
 print(json.dumps(res["days"], indent=1), "\nexceeds 14 days:", res["exceeds_14_days"])
-print("scenarios (days):", json.dumps({k: round(v["total"], 2) for k, v in scen.items()}))
+print("scenarios (days total / Shapley only):", json.dumps({k: [round(v["total"], 2), round(v["shapley_only"], 2)] for k, v in scen.items()}))
 print("Shapley notes:", json.dumps(shap_note, indent=1))

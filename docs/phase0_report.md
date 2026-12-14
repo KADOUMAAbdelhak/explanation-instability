@@ -2,6 +2,20 @@
 
 Phase 0 runs on the 50 Bitbrains development VMs only. No confirmatory VM is fitted, attributed or inspected.
 
+## Summary (findings first)
+
+1. **LightGBM diagnosis:** the objective equals the metric; the default was not a candidate but would have lost anyway;
+   the cause was a train/validation mismatch (9-day validation window, low-capacity c06). §1.
+2. **Tuning:** all ten models tuned (5 folds, default + 20). **The default won for no model.** Best: TFT 1.2223
+   (pooled p95 MAE), the only model ahead of EWMA (1.3174). §2.
+3. **L\* = Lasso** (1.8346 vs L1-quantile 3.3236). §3.
+4. **Rung 6 dropped:** Chronos-2 fine-tuning 45.2 min per version (> 30) and Shapley 21,050 s per version (> 2 × PatchTST). §4.
+5. **Timings:** Shapley per 200 probes from 0.78 s (DLinear) to 57.4 s (PatchTST) and 2,750 s (TFT). §5.
+6. **Positive control fails at calibration** (max TV 0.180 at β = 8 < 0.20); per §7.7 it fails for every model;
+   remaining runs skipped (PC-1). §6.
+7. **Compute plan: 34.4 machine-days at base; 15.5 after every fallback that applies (AMD-20–22). Still > 14 days;
+   the design has no further rule — decision needed.** TFT causes most of it. §7.
+
 ## 1. LightGBM tuning diagnosis (§5.3)
 
 **Question.** Tuned LightGBM (pilot 2, configuration c06) had a worse p95 MAE than the untuned default (pilot 1) on the pilot-2 evaluation windows: 2.1487 vs 1.5904, row-weighted over versions 1–11. Why?
@@ -151,7 +165,7 @@ Source: results/summary/phase0/sustained_<model>.csv (scripts/phase0/sustained_t
 | DLinear | 14 | 0.78 | 0.71–1.12 | 4,654 |
 | PatchTST | 334 | 57.43 | 56.6–59.0 | 63 |
 | N-BEATS | 79 | 9.76 | 6.1–27.8 | 348 |
-| TFT | – | not yet run | – | – |
+| TFT | 3,445 | 2,750 (one pass) | – | 1 |
 | iTransformer | 40 | 21.90 | 17.1–32.6 | 163 |
 | Lasso | 38 | 4.29 | 4.19–5.96 | 65 |
 | L1-quantile | 77 | 5.04 | 4.36–7.39 | 59 |
@@ -160,22 +174,25 @@ Source: results/summary/phase0/sustained_<model>.csv (scripts/phase0/sustained_t
 
 No drift under sustained load (PatchTST first pass 59.0 s, last 57.6 s). N-BEATS passes 3–6 overlapped a CPU job
 (compute-plan script); 4 of 348 passes, median unaffected. iTransformer drifted upward over the hour (first pass
-17.1 s, last 24.7 s), consistent with fanless thermal throttling; the median covers the full hour. TFT is pending.
+17.1 s, last 24.7 s), consistent with fanless thermal throttling; the median covers the full hour. TFT: one complete
+pass of 2,750 s (48 × PatchTST); a second pass could not finish within the session limit (IMP-21).
 
-## 7. Compute plan (§10) — PROVISIONAL
+## 7. Compute plan (§10)
 
 scripts/phase0/compute_plan.py → results/summary/phase0/compute_plan.json. Run counts from §10 (76 stochastic /
 67 deterministic runs per model on Bitbrains; lenient sensitivity R1+R0+R0p; Azure ≈ 60 runs). Deep-model fit cost =
 seconds per training step of the selected configuration (largest tuning fold) × the steps the training rule implies at
-279 VMs; other models linear in rows; Shapley linear in probes. Assumptions are listed in the JSON.
+279 VMs; other models linear in rows; Shapley linear in probes. All inputs measured; assumptions listed in the JSON.
+No throttling allowance in the point projection (§10's 20–50% band would add to every row).
 
-Current projection (TFT Shapley still set to the design's upper assumption, 2 × PatchTST; all other inputs measured):
+| Step (applied in §10 order) | Total machine-days | Shapley alone | Applied? |
+|---|---|---|---|
+| Base | 34.38 | 23.40 | – |
+| Fallback 1: no hold-out Shapley for R0, R0p | 29.94 | 18.95 | yes (AMD-20) |
+| Fallback 2: deep training origins every 2 h | 24.94 | 18.95 | yes (AMD-21) |
+| Shapley fallback (a): K = 8 (Shapley alone > 10 d) | 15.47 | 9.48 | yes (AMD-22) |
+| Shapley fallback (b): 2 probes per VM | 10.73 | 4.74 | not triggered (Shapley alone ≤ 10 d) |
 
-| Scenario | Machine-days |
-|---|---|
-| Base | 13.62 |
-
-TFT fitting dominates: 192 h of the base (its selected configuration trains 30 epochs at 0.44 s per step; one v11
-fit at 279 VMs ≈ 41,000 steps ≈ 5 h). The base is below 14 days, so no fallback is triggered; the TFT value is an upper
-assumption, so measuring it can only lower the base unless TFT exceeds 2 × PatchTST. With the 20–50% throttling
-allowance the base would be 16.3–20.4 days; §10's trigger is the point projection.
+**The projection stays above 14 days (15.47) after every fallback that applies. The design has no further rule.**
+TFT dominates: in the base it needs 192 h of fitting and 520 h of Shapley (712 of 825 h). Its selected
+configuration trains 30 epochs at 0.44 s per step, and one grouped-Shapley pass takes 48 × PatchTST's.

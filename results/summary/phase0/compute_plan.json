@@ -1,5 +1,5 @@
 {
- "assumptions": "- training rows scale with the number of VMs: n = n_dev(v) x N / 50, n_dev(v) counted from the development rows of\n  version v (Azure: 24 rows per VM per day of training horizon, from day 8);\n- R0p and R0v train on n x (1 - 1/w); R0b on n;\n- deep models: steps = max(epochs, ceil(1500 / nb)) x nb, nb = ceil(n / batch) (ei.models.deep training rule);\n  seconds per step = fit_s / steps of the selected configuration on the largest tuning fold (fold 77);\n- other models: fit seconds linear in rows, from the Phase 0 v11 fit (sustained_<model>.csv);\n- Shapley: median seconds per 200-probe pass under sustained load (sustained_<model>.csv), linear in probe count;\n  models without a sustained run use the design's assumption (1-2 x PatchTST) and are marked PROVISIONAL;\n- fallback scenarios (\u00a710): (1) no hold-out-probe Shapley for R0 and R0p; (2) plus deep-model training rows halved\n  (origins every 2 h), all regimes;\n- no throttling factor is applied in the point estimate; the design's 20-50% band is reported separately.",
+ "assumptions": "- training rows scale with the number of VMs: n = n_dev(v) x N / 50, n_dev(v) counted from the development rows of\n  version v (Azure: 24 rows per VM per day of training horizon, from day 8);\n- R0p and R0v train on n x (1 - 1/w); R0b on n;\n- deep models: steps = max(epochs, ceil(1500 / nb)) x nb, nb = ceil(n / batch) (ei.models.deep training rule);\n  seconds per step = fit_s / steps of the selected configuration on the largest tuning fold (fold 77);\n- other models: fit seconds linear in rows, from the Phase 0 v11 fit (sustained_<model>.csv);\n- Shapley: median seconds per 200-probe pass under sustained load (sustained_<model>.csv), linear in probe count;\n  models without a sustained run use the design's assumption (1-2 x PatchTST) and are marked PROVISIONAL;\n- fallback scenarios (\u00a710): (1) no hold-out-probe Shapley for R0 and R0p; (2) plus deep-model training rows halved\n  (origins every 2 h), all regimes; then the v3.1 Shapley fallback, only if Shapley alone > 10 days:\n  (3) K = 8 draws (Shapley x 0.5), (4) 2 probes per VM (Shapley x 0.5 again);\n- no throttling factor is applied in the point estimate; the design's 20-50% band is reported separately.",
  "n_dev_rows_by_version": {
   "1": 7250,
   "2": 10019,
@@ -20,9 +20,7 @@
   "tft": 0.4440318417661067,
   "itransformer": 0.004446957070316321
  },
- "shapley_notes": {
-  "tft": "PROVISIONAL: no sustained run yet; design assumption 1-2 x PatchTST (upper value used)"
- },
+ "shapley_notes": {},
  "bitbrains": {
   "lasso": {
    "stochastic": false,
@@ -98,11 +96,11 @@
    "stochastic": true,
    "runs": 76,
    "fit_h": 191.8513577657425,
-   "shap_primary_h": 13.53083498954773,
-   "shap_holdout_h": 8.189715914726257,
-   "shap_holdout_floor_runs_h": 4.272895259857178,
-   "total_h": 213.5719086700165,
-   "shap_source": "provisional_2x_patchtst"
+   "shap_primary_h": 323.95,
+   "shap_holdout_h": 196.075,
+   "shap_holdout_floor_runs_h": 102.3,
+   "total_h": 711.8763577657426,
+   "shap_source": "measured"
   },
   "itransformer": {
    "stochastic": true,
@@ -220,34 +218,51 @@
   }
  },
  "days": {
-  "bitbrains": 11.451468054696113,
+  "bitbrains": 32.21415343368469,
   "lenient": 1.0763594814948825,
   "azure": 1.0931547343002752,
-  "total": 13.62098227049127,
+  "total": 34.383667649479854,
   "total_with_throttle_20_50pct": [
-   16.345178724589523,
-   20.431473405736906
+   41.260401179375826,
+   51.57550147421978
   ]
  },
- "exceeds_14_days": false,
+ "exceeds_14_days": true,
  "scenarios_days": {
   "base": {
-   "bitbrains": 11.451468054696113,
+   "bitbrains": 32.21415343368469,
    "lenient": 1.0763594814948825,
    "azure": 1.0931547343002752,
-   "total": 13.62098227049127
+   "total": 34.383667649479854,
+   "shapley_only": 23.397230350810073
   },
   "fallback1_drop_holdout_floor": {
-   "bitbrains": 11.093593383150486,
+   "bitbrains": 27.771816064633125,
    "lenient": 1.0763594814948825,
    "azure": 1.0931547343002752,
-   "total": 13.263107598945643
+   "total": 29.941330280428282,
+   "shapley_only": 18.95489298175849
   },
   "fallback1+2_stride_2h": {
-   "bitbrains": 6.587390466413786,
+   "bitbrains": 23.265613147896417,
    "lenient": 0.8282468563979091,
    "azure": 0.8486340285724595,
-   "total": 8.264271351384155
+   "total": 24.942494032866787,
+   "shapley_only": 18.95489298175849
+  },
+  "fallback1+2+K8": {
+   "bitbrains": 14.187481348861645,
+   "lenient": 0.7008923197639981,
+   "azure": 0.5766738733618982,
+   "total": 15.465047541987541,
+   "shapley_only": 9.477446490879245
+  },
+  "fallback1+2+K8+2probes_per_vm": {
+   "bitbrains": 9.648415449344258,
+   "lenient": 0.6372150514470426,
+   "azure": 0.44069379575661766,
+   "total": 10.726324296547919,
+   "shapley_only": 4.738723245439623
   }
  }
 }
