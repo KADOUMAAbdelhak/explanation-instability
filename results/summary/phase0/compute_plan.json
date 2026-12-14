@@ -21,7 +21,6 @@
   "itransformer": 0.004446957070316321
  },
  "shapley_notes": {
-  "nbeats": "PROVISIONAL: no sustained run yet; design assumption 1-2 x PatchTST (upper value used)",
   "tft": "PROVISIONAL: no sustained run yet; design assumption 1-2 x PatchTST (upper value used)",
   "itransformer": "PROVISIONAL: no sustained run yet; design assumption 1-2 x PatchTST (upper value used)"
  },
@@ -90,11 +89,11 @@
    "stochastic": true,
    "runs": 76,
    "fit_h": 4.672556966469197,
-   "shap_primary_h": 13.53083498954773,
-   "shap_holdout_h": 8.189715914726257,
-   "shap_holdout_floor_runs_h": 4.272895259857178,
-   "total_h": 26.393107870743183,
-   "shap_source": "provisional_2x_patchtst"
+   "shap_primary_h": 1.1493686984062195,
+   "shap_holdout_h": 0.6956705279827118,
+   "shap_holdout_floor_runs_h": 0.36295853633880615,
+   "total_h": 6.517596192858129,
+   "shap_source": "measured"
   },
   "tft": {
    "stochastic": true,
@@ -222,34 +221,34 @@
   }
  },
  "days": {
-  "bitbrains": 13.012120468964367,
+  "bitbrains": 12.183974149052489,
   "lenient": 1.0763594814948825,
   "azure": 1.0931547343002752,
-  "total": 15.181634684759524,
+  "total": 14.353488364847646,
   "total_with_throttle_20_50pct": [
-   18.217961621711428,
-   22.772452027139288
+   17.224186037817173,
+   21.530232547271467
   ]
  },
  "exceeds_14_days": true,
  "scenarios_days": {
   "base": {
-   "bitbrains": 13.012120468964367,
+   "bitbrains": 12.183974149052489,
    "lenient": 1.0763594814948825,
    "azure": 1.0931547343002752,
-   "total": 15.181634684759524
+   "total": 14.353488364847646
   },
   "fallback1_drop_holdout_floor": {
-   "bitbrains": 12.347232207726627,
+   "bitbrains": 11.681999917961347,
    "lenient": 1.0763594814948825,
    "azure": 1.0931547343002752,
-   "total": 14.516746423521784
+   "total": 13.851514133756504
   },
   "fallback1+2_stride_2h": {
-   "bitbrains": 7.8410292909899235,
+   "bitbrains": 7.1757970012246455,
    "lenient": 0.8282468563979091,
    "azure": 0.8486340285724595,
-   "total": 9.517910175960292
+   "total": 8.852677886195014
   }
  }
 }

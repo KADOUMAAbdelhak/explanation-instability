@@ -139,3 +139,43 @@ probe × 200 probes = **21,050 s ≈ 5.8 h per version**, against the limit of 2
 **Both conditions fail; rung 6 (fine-tuned Chronos-2) is dropped.** The zero-shot anchor is unaffected by this rule.
 Source: results/summary/phase0/chronos_timing.json (scripts/phase0/chronos_timing.py); PatchTST reference
 results/summary/phase0/sustained_patchtst.csv.
+
+## 5. Sustained grouped-Shapley timing (§10)
+
+Version-11 model (development window, 62,839 rows, seed 0, tuned configuration), then exact grouped Shapley for the
+200 primary probes in repeated passes: ≥ 60 min per deep model, 5 min for the others. MPS for torch models.
+Source: results/summary/phase0/sustained_<model>.csv (scripts/phase0/sustained_timing.py); log data/logs/phase0_timing.log.
+
+| Model | v11 fit (s) | Shapley per 200 probes, median (s) | Range (s) | Passes |
+|---|---|---|---|---|
+| DLinear | 14 | 0.78 | 0.71–1.12 | 4,654 |
+| PatchTST | 334 | 57.43 | 56.6–59.0 | 63 |
+| N-BEATS | 79 | 9.76 | 6.1–27.8 | 348 |
+| TFT | – | not yet run | – | – |
+| iTransformer | – | not yet run | – | – |
+| Lasso | 38 | 4.29 | 4.19–5.96 | 65 |
+| L1-quantile | 77 | 5.04 | 4.36–7.39 | 59 |
+| LightGBM | 10 | 16.46 | 15.45–17.43 | 19 |
+| EBM | 120 | 3.87 | 3.80–4.31 | 78 |
+
+No drift under sustained load (PatchTST first pass 59.0 s, last 57.6 s). N-BEATS passes 3–6 overlapped a CPU job
+(compute-plan script); 4 of 348 passes, median unaffected. TFT and iTransformer are pending (next session).
+
+## 7. Compute plan (§10) — PROVISIONAL
+
+scripts/phase0/compute_plan.py → results/summary/phase0/compute_plan.json. Run counts from §10 (76 stochastic /
+67 deterministic runs per model on Bitbrains; lenient sensitivity R1+R0+R0p; Azure ≈ 60 runs). Deep-model fit cost =
+seconds per training step of the selected configuration (largest tuning fold) × the steps the training rule implies at
+279 VMs; other models linear in rows; Shapley linear in probes. Assumptions are listed in the JSON.
+
+Current projection (TFT and iTransformer Shapley set to the design's upper assumption, 2 × PatchTST):
+
+| Scenario | Machine-days |
+|---|---|
+| Base | 14.35 |
+| Fallback 1 (no hold-out-probe Shapley for R0, R0p) | 13.85 |
+| Fallbacks 1 + 2 (deep training origins every 2 h) | 8.85 |
+
+TFT fitting dominates: 192 h of the base (its selected configuration trains 30 epochs at 0.44 s per step; one v11
+fit at 279 VMs ≈ 41,000 steps ≈ 5 h). With the 20–50% throttling allowance the base becomes 17–22 days. No fallback is
+applied yet: the decision waits for the measured TFT and iTransformer Shapley timings.
