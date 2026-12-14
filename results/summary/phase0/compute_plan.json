@@ -1,0 +1,255 @@
+{
+ "assumptions": "- training rows scale with the number of VMs: n = n_dev(v) x N / 50, n_dev(v) counted from the development rows of\n  version v (Azure: 24 rows per VM per day of training horizon, from day 8);\n- R0p and R0v train on n x (1 - 1/w); R0b on n;\n- deep models: steps = max(epochs, ceil(1500 / nb)) x nb, nb = ceil(n / batch) (ei.models.deep training rule);\n  seconds per step = fit_s / steps of the selected configuration on the largest tuning fold (fold 77);\n- other models: fit seconds linear in rows, from the Phase 0 v11 fit (sustained_<model>.csv);\n- Shapley: median seconds per 200-probe pass under sustained load (sustained_<model>.csv), linear in probe count;\n  models without a sustained run use the design's assumption (1-2 x PatchTST) and are marked PROVISIONAL;\n- fallback scenarios (\u00a710): (1) no hold-out-probe Shapley for R0 and R0p; (2) plus deep-model training rows halved\n  (origins every 2 h), all regimes;\n- no throttling factor is applied in the point estimate; the design's 20-50% band is reported separately.",
+ "n_dev_rows_by_version": {
+  "1": 7250,
+  "2": 10019,
+  "3": 14877,
+  "4": 17627,
+  "5": 22047,
+  "6": 30447,
+  "7": 38847,
+  "8": 45197,
+  "9": 46039,
+  "10": 54439,
+  "11": 62839
+ },
+ "deep_seconds_per_step": {
+  "dlinear": 0.0005300795714806689,
+  "patchtst": 0.022356486320495604,
+  "nbeats": 0.010814435194728893,
+  "tft": 0.4440318417661067,
+  "itransformer": 0.004446957070316321
+ },
+ "shapley_notes": {
+  "nbeats": "PROVISIONAL: no sustained run yet; design assumption 1-2 x PatchTST (upper value used)",
+  "tft": "PROVISIONAL: no sustained run yet; design assumption 1-2 x PatchTST (upper value used)",
+  "itransformer": "PROVISIONAL: no sustained run yet; design assumption 1-2 x PatchTST (upper value used)"
+ },
+ "bitbrains": {
+  "lasso": {
+   "stochastic": false,
+   "runs": 67,
+   "fit_h": 1.9429530118785827,
+   "shap_primary_h": 0.4458265131115914,
+   "shap_holdout_h": 0.24620270127058028,
+   "shap_holdout_floor_runs_h": 0.09981190592050553,
+   "total_h": 2.634982226260754,
+   "shap_source": "measured"
+  },
+  "l1q": {
+   "stochastic": false,
+   "runs": 67,
+   "fit_h": 3.942019559350486,
+   "shap_primary_h": 0.5229915230393409,
+   "shap_holdout_h": 0.2888162142157555,
+   "shap_holdout_floor_runs_h": 0.11708765441179275,
+   "total_h": 4.753827296605582,
+   "shap_source": "measured"
+  },
+  "ebm": {
+   "stochastic": true,
+   "runs": 76,
+   "fit_h": 7.0415201637337,
+   "shap_primary_h": 0.45538187613487247,
+   "shap_holdout_h": 0.2756258723974228,
+   "shap_holdout_floor_runs_h": 0.1438048029899597,
+   "total_h": 7.7725279122659945,
+   "shap_source": "measured"
+  },
+  "lightgbm": {
+   "stochastic": true,
+   "runs": 76,
+   "fit_h": 0.5865036464530631,
+   "shap_primary_h": 1.939210752248764,
+   "shap_holdout_h": 1.173732823729515,
+   "shap_holdout_floor_runs_h": 0.6123823428153992,
+   "total_h": 3.699447222431342,
+   "shap_source": "measured"
+  },
+  "dlinear": {
+   "stochastic": true,
+   "runs": 76,
+   "fit_h": 0.4579357418021499,
+   "shap_primary_h": 0.09214415454864501,
+   "shap_holdout_h": 0.05577146196365357,
+   "shap_holdout_floor_runs_h": 0.02909815406799316,
+   "total_h": 0.6058513583144485,
+   "shap_source": "measured"
+  },
+  "patchtst": {
+   "stochastic": true,
+   "runs": 76,
+   "fit_h": 19.313768532276153,
+   "shap_primary_h": 6.765417494773865,
+   "shap_holdout_h": 4.0948579573631285,
+   "shap_holdout_floor_runs_h": 2.136447629928589,
+   "total_h": 30.174043984413146,
+   "shap_source": "measured"
+  },
+  "nbeats": {
+   "stochastic": true,
+   "runs": 76,
+   "fit_h": 4.672556966469197,
+   "shap_primary_h": 13.53083498954773,
+   "shap_holdout_h": 8.189715914726257,
+   "shap_holdout_floor_runs_h": 4.272895259857178,
+   "total_h": 26.393107870743183,
+   "shap_source": "provisional_2x_patchtst"
+  },
+  "tft": {
+   "stochastic": true,
+   "runs": 76,
+   "fit_h": 191.8513577657425,
+   "shap_primary_h": 13.53083498954773,
+   "shap_holdout_h": 8.189715914726257,
+   "shap_holdout_floor_runs_h": 4.272895259857178,
+   "total_h": 213.5719086700165,
+   "shap_source": "provisional_2x_patchtst"
+  },
+  "itransformer": {
+   "stochastic": true,
+   "runs": 76,
+   "fit_h": 0.9646438098198392,
+   "shap_primary_h": 13.53083498954773,
+   "shap_holdout_h": 8.189715914726257,
+   "shap_holdout_floor_runs_h": 4.272895259857178,
+   "total_h": 22.685194714093825,
+   "shap_source": "provisional_2x_patchtst"
+  }
+ },
+ "lenient": {
+  "lasso": {
+   "stochastic": false,
+   "runs": 37,
+   "fit_h": 1.0596897284755846,
+   "shap_primary_h": 0.24532025431262122,
+   "shap_holdout_h": 0.0,
+   "shap_holdout_floor_runs_h": 0.0,
+   "total_h": 1.3050099827882058,
+   "shap_source": "measured"
+  },
+  "l1q": {
+   "stochastic": false,
+   "runs": 37,
+   "fit_h": 2.1499838704048937,
+   "shap_primary_h": 0.28778103065225813,
+   "shap_holdout_h": 0.0,
+   "shap_holdout_floor_runs_h": 0.0,
+   "total_h": 2.437764901057152,
+   "shap_source": "measured"
+  },
+  "dlinear": {
+   "stochastic": true,
+   "runs": 46,
+   "fit_h": 0.2759196689449752,
+   "shap_primary_h": 0.05557156425052219,
+   "shap_holdout_h": 0.0,
+   "shap_holdout_floor_runs_h": 0.0,
+   "total_h": 0.3314912331954974,
+   "shap_source": "measured"
+  },
+  "ebm": {
+   "stochastic": true,
+   "runs": 46,
+   "fit_h": 4.243459450184817,
+   "shap_primary_h": 0.2746379660447439,
+   "shap_holdout_h": 0.0,
+   "shap_holdout_floor_runs_h": 0.0,
+   "total_h": 4.518097416229561,
+   "shap_source": "measured"
+  },
+  "lightgbm": {
+   "stochastic": true,
+   "runs": 46,
+   "fit_h": 0.35344703746320605,
+   "shap_primary_h": 1.1695258960458967,
+   "shap_holdout_h": 0.0,
+   "shap_holdout_floor_runs_h": 0.0,
+   "total_h": 1.5229729335091027,
+   "shap_source": "measured"
+  },
+  "patchtst": {
+   "stochastic": true,
+   "runs": 46,
+   "fit_h": 11.637110041975975,
+   "shap_primary_h": 4.080181047121684,
+   "shap_holdout_h": 0.0,
+   "shap_holdout_floor_runs_h": 0.0,
+   "total_h": 15.717291089097658,
+   "shap_source": "measured"
+  }
+ },
+ "azure": {
+  "lasso": {
+   "stochastic": false,
+   "runs": 51,
+   "fit_h": 1.0866213504434963,
+   "shap_primary_h": 0.6081729034582773,
+   "shap_holdout_h": 0.0,
+   "shap_holdout_floor_runs_h": 0.0,
+   "total_h": 1.6947942539017735,
+   "shap_source": "measured"
+  },
+  "lightgbm": {
+   "stochastic": true,
+   "runs": 60,
+   "fit_h": 0.34847487859935167,
+   "shap_primary_h": 2.7436484893163047,
+   "shap_holdout_h": 0.0,
+   "shap_holdout_floor_runs_h": 0.0,
+   "total_h": 3.092123367915656,
+   "shap_source": "measured"
+  },
+  "dlinear": {
+   "stochastic": true,
+   "runs": 60,
+   "fit_h": 0.27206334006245336,
+   "shap_primary_h": 0.1303680737813314,
+   "shap_holdout_h": 0.0,
+   "shap_holdout_floor_runs_h": 0.0,
+   "total_h": 0.40243141384378467,
+   "shap_source": "measured"
+  },
+  "patchtst": {
+   "stochastic": true,
+   "runs": 60,
+   "fit_h": 11.474466603994369,
+   "shap_primary_h": 9.571897983551025,
+   "shap_holdout_h": 0.0,
+   "shap_holdout_floor_runs_h": 0.0,
+   "total_h": 21.046364587545394,
+   "shap_source": "measured"
+  }
+ },
+ "days": {
+  "bitbrains": 13.012120468964367,
+  "lenient": 1.0763594814948825,
+  "azure": 1.0931547343002752,
+  "total": 15.181634684759524,
+  "total_with_throttle_20_50pct": [
+   18.217961621711428,
+   22.772452027139288
+  ]
+ },
+ "exceeds_14_days": true,
+ "scenarios_days": {
+  "base": {
+   "bitbrains": 13.012120468964367,
+   "lenient": 1.0763594814948825,
+   "azure": 1.0931547343002752,
+   "total": 15.181634684759524
+  },
+  "fallback1_drop_holdout_floor": {
+   "bitbrains": 12.347232207726627,
+   "lenient": 1.0763594814948825,
+   "azure": 1.0931547343002752,
+   "total": 14.516746423521784
+  },
+  "fallback1+2_stride_2h": {
+   "bitbrains": 7.8410292909899235,
+   "lenient": 0.8282468563979091,
+   "azure": 0.8486340285724595,
+   "total": 9.517910175960292
+  }
+ }
+}
