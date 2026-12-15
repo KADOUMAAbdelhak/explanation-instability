@@ -28,3 +28,14 @@ def test_core_imports_and_mps():
         assert torch.backends.mps.is_available()
     x = torch.ones(4, device=dev)
     assert float((x * 2).sum().cpu()) == 8.0
+
+
+def test_lightgbm_imports_and_fits():
+    # Guards the native runtime (libgomp on Linux, found missing on a fresh cPouta Ubuntu image, 2026-12-15).
+    import lightgbm as lgb
+    import numpy as np
+
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(200, 3)); y = X[:, 0] * 2.0
+    m = lgb.LGBMRegressor(n_estimators=20, verbose=-1).fit(X, y)
+    assert np.isfinite(m.predict(X)).all()
