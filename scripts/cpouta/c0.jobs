@@ -1,0 +1,6 @@
+# Stage C0 platform checks (development VMs only). Format: <output name>|<command>
+repro_lasso_c03_f77|python scripts/cpouta/c0_checks.py repro lasso 3 77
+repro_lightgbm_c09_f77|python scripts/cpouta/c0_checks.py repro lightgbm 9 77
+shapley_patchtst_K8|python scripts/cpouta/c0_checks.py shapley patchtst 8 2
+shapley_patchtst_K16|python scripts/cpouta/c0_checks.py shapley patchtst 16 1
+shapley_tft_K8|python scripts/cpouta/c0_checks.py shapley tft 8 1 300
