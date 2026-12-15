@@ -12,5 +12,5 @@ source scripts/cpouta/env_vm.sh
 uv python install 3.12
 uv sync --frozen
 . "$UV_PROJECT_ENVIRONMENT/bin/activate"
-(python -m pytest -q -p no:cacheprovider 2>&1 || true) | tail -15 | tee "$EI_ARTIFACTS/pytest_bootstrap.txt"
+(python -m pytest -q -p no:cacheprovider 2>&1 || true) | tail -4 | tee "$EI_ARTIFACTS/pytest_bootstrap.txt"
 python scripts/cpouta/platform_info.py
