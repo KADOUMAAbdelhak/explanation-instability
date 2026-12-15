@@ -31,11 +31,12 @@ def test_core_imports_and_mps():
 
 
 def test_lightgbm_imports_and_fits():
-    # Guards the native runtime (libgomp on Linux, found missing on a fresh cPouta Ubuntu image, 2026-12-15).
-    import lightgbm as lgb
-    import numpy as np
+    # Guards lightgbm's native runtime (libgomp on Linux was missing on a fresh cPouta Ubuntu image, 2026-12-15).
+    # Run in a subprocess: on macOS lightgbm and torch must not share a process (segfault; see IMP notes).
+    import subprocess
 
-    rng = np.random.default_rng(0)
-    X = rng.normal(size=(200, 3)); y = X[:, 0] * 2.0
-    m = lgb.LGBMRegressor(n_estimators=20, verbose=-1).fit(X, y)
-    assert np.isfinite(m.predict(X)).all()
+    code = ("import numpy as np, lightgbm as lgb; rng = np.random.default_rng(0); X = rng.normal(size=(200, 3)); "
+            "m = lgb.LGBMRegressor(n_estimators=20, verbose=-1).fit(X, X[:, 0] * 2.0); "
+            "assert np.isfinite(m.predict(X)).all(); print('ok')")
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert r.returncode == 0 and r.stdout.strip() == "ok", r.stderr[-2000:]
