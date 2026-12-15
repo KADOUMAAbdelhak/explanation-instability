@@ -22,18 +22,27 @@ Owner: PhD researcher, University of Vaasa (thesis RQ1 × RQ2). Planning lives i
 - Everything large lives on /Volumes/SAMSUNG: data/, artifacts/, .venv/, .python/, .cache/ (all gitignored). Internal disk has very little free space (~2–3 GB); never write large files there.
 - uv manages Python 3.12 and the venv; dependencies pinned by uv.lock (+ requirements.lock.txt export). Add packages with `uv add`, never pip into the system.
 
+## Compute environment (user decision, Dec 2026)
+- CSC cPouta (project_2023206, academic project 2023206) is the PRIMARY environment for all computationally demanding work: tuning, confirmatory runs, Shapley/attribution runs, timing runs that feed the compute plan, sensitivity analyses and replications.
+- The MacBook Air M3 is for local development and lightweight tasks only: editing code, unit tests, small smoke tests on a handful of development VMs, git, and orchestrating cPouta over SSH. Do not start long or heavy runs on the Mac.
+- Code reaches cPouta via git (push from the Mac, pull on the VM). Every VM is bootstrapped from the same uv.lock (Python 3.12); record platform, CPU model, flavor and library versions for every run in its metadata.
+- Data: the raw downloads stay on /Volumes/SAMSUNG (read-only). Only the processed inputs a run needs are copied to cPouta (via Allas object storage or scp), with SHA-256 checks on both sides. Run outputs come back the same way, and summaries are committed as before.
+- Results produced on the Mac (MPS) and on cPouta (Linux x86, CPU) can differ numerically. Never mix platforms within one pre-registered analysis without recording it; any pilot/tuning result reused on cPouta must be reproduced or re-timed there first, and timings for the compute plan must come from cPouta.
+- Billing units (BU) are a finite project budget. Before creating or resizing VMs, show the user the plan (flavors, count, expected hours, expected BU) and wait for approval. Shut down and delete VMs and unneeded volumes after each campaign (stopped VMs and unattached volumes still consume BU). Report BU used after each campaign.
+- Credentials: OpenStack application credentials, SSH private keys and Allas keys stay outside the repo (e.g. ~/.config, ~/.ssh) and are never printed, committed or written to logs. Never ask for or handle the user's CSC password; the user creates credentials themselves.
+
 ## Git
 - Repo root = project folder. Commit code, configs, docs, design/pre-registration files, small summary results, figures, tables.
 - Never commit raw/processed data, model weights, large artifacts, API keys or tokens. Kaggle token stays in ~/.kaggle; API keys in untracked files only. The pre-commit hook (scripts/hooks, core.hooksPath) rejects files > 5 MB and data/artifact paths.
 
 ## Ask the user first before
-sudo or system-wide installs; any download > 5 GB; spending money (incl. the single permitted pinned API model for the LLM gate); deleting data; changing anything outside the project folder; adding a licence.
+sudo or system-wide installs on the Mac; creating, resizing or deleting cPouta VMs or volumes; any download > 5 GB; spending money (incl. the single permitted pinned API model for the LLM gate); deleting data; changing anything outside the project folder; adding a licence.
 
 ## Out of bounds
 Do not use, read or touch DynAPM, the EAAI manuscript, the M1 rebuild (decision-aware), or TimeTrack. No code from them is reused. Never mention any paper's rejection history.
 
 ## Long runs
-Mac plugged in, `caffeinate -dimsu` around the run; runs resumable and checkpointed; progress in STATUS.md.
+Long runs execute on cPouta, inside tmux or a job runner, so they survive SSH disconnects; runs are resumable, each writes one atomic output file, and progress goes to STATUS.md. Lightweight Mac runs: plugged in, `caffeinate -dimsu`.
 
 ## Honesty
 Never fabricate results, citations or test outcomes. Report commands actually run and their real output. If something wasn't run, say so. Reports: findings first, then evidence, then the decision needed.
