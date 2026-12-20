@@ -1,0 +1,23 @@
+{
+ "host": "ei-c0",
+ "platform": "Linux-6.8.0-155-generic-x86_64-with-glibc2.39",
+ "python": "3.12.16",
+ "cpu_model": "Intel Xeon Processor (Skylake, IBRS, no TSX)",
+ "cpus": 8,
+ "cpu_flags_avx512": true,
+ "flavor": "standard.xxlarge",
+ "git_commit": "92dfb8f874509b92b7b5107b70e11717cd201db3",
+ "torch_threads": 8,
+ "torch_cuda": false,
+ "libs": {
+  "numpy": "2.5.5",
+  "pandas": "3.1.2",
+  "scikit-learn": "1.9.1",
+  "scipy": "1.18.1",
+  "lightgbm": "4.7.0",
+  "torch": "2.15.0",
+  "neuralforecast": "3.4.0",
+  "interpret": "0.7.8",
+  "pyarrow": "26.0.1"
+ }
+}
