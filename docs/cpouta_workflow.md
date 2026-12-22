@@ -48,33 +48,46 @@ and MPS, on a VM it checks home-directory paths and CPU torch.
   VM; every file must report OK.
 - Use Allas instead of scp only for large or shared inputs.
 
-## 4. Runs (`launch.sh`, `run_jobs.sh`, `watchdog.sh`): always under the auto-shutdown watchdog
-- **Job file:** one job per line, `<output name>|<command>`. Each job writes exactly one JSON, atomically
-  (tmp + `os.replace`), to `$EI_ARTIFACTS/cpouta_c0/`.
-- **Start:** `scripts/cpouta/launch.sh <jobfile> <hard_limit_hours> [grace_min]`. It checks out the pushed HEAD
-  on the VM, starts `run_jobs.sh <jobfile>` in a detached tmux session named after the job file (so the run
-  survives SSH drops), and starts the **watchdog** as a root systemd unit (`ei-watchdog-<name>`). It refuses to
-  start without a hard limit, and it fails if the watchdog unit is not active.
-- **Watchdog (user rule, 2026-12-20):**
-  - At start it schedules `shutdown -h +<hard limit>`. That schedule is held by systemd-logind and fires even if
-    the job, tmux or the watchdog itself is killed.
-  - It polls the tmux session every 60 s. When the session is gone (the queue finished, the runner stopped at the
-    first FAILED job, or something crashed or was OOM-killed), it moves the shutdown to `+<grace>` minutes,
-    10 by default, leaving time to sync, and exits.
-  - Its log is `$EI_ARTIFACTS/logs/watchdog_<name>.log`.
-  - Cancel a pending shutdown with `sudo shutdown -c`, only while someone is actively watching.
-- **Billing caveat:** a shut-off cPouta VM still consumes BU. The watchdog stops the work and the CPU burn, but
-  the VM must still be shelved or deleted from the Mac (§6) as soon as it is down. Check the VM state at every
-  session start. Stopping billing automatically from inside the VM would need an OpenStack credential on the VM;
-  this is not set up and would require the user's decision.
-- **Resume:** jobs whose output exists are skipped, so after a disconnect, failure or reboot you start the VM
-  (or unshelve it) and rerun `launch.sh`. The runner stops at the first failure by default; set `STOP_ON_FAIL=0`
-  in the job environment to continue past failures.
-- **Log:** `$EI_ARTIFACTS/logs/<jobfile>.log`, with START, DONE and FAILED lines in UTC.
-  Watch it with `scripts/cpouta/vm.sh 'tail ~/ei_artifacts/logs/c0.log'`.
-  Attach with `scripts/cpouta/vm.sh -t tmux attach -t c0`.
-- **Metadata:** every output carries host, platform, flavor, CPU count and torch threads. Results from the Mac
-  (MPS) and from cPouta (Linux CPU) are never mixed in one pre-registered analysis without a record of it.
+## 4. Runs: always under the auto-shutdown watchdog (user rule 2026-12-20, restated 2026-12-22)
+Components (all in `scripts/cpouta/`):
+
+| file | role |
+|---|---|
+| `launch.sh JOBFILE HARD_LIMIT_HOURS [GRACE_MIN]` | Mac side. Checks out the pushed HEAD on the VM and starts `supervise.sh` in a detached tmux session named after the job file. Refuses to start without a limit, and checks that the watchdog unit is active. |
+| `supervise.sh JOBFILE HARD_MIN GRACE_MIN` | Starts `run_jobs.sh` and then the watchdog, as a root systemd unit `ei-watchdog-<name>` outside the user slice, so an OOM kill of the job or of tmux cannot take it down. If the watchdog does not start, it kills the runner: no job runs unwatched. |
+| `run_jobs.sh JOBFILE` | Resumable runner. Job file lines are `<output name>\|<limit minutes>\|<command>`, and a line without a limit is refused. Each command runs under `with_limit.py`. Jobs whose `$EI_OUT_DIR/<name>.json` exists are skipped. Stops at the first failed or timed-out job (`STOP_ON_FAIL=0` to continue). |
+| `with_limit.py LIMIT_MIN COMMAND` | Per-job wall-clock limit. Runs the command in its own process group; at the limit it sends SIGTERM to the whole group, then SIGKILL after 30 s, and exits 124. |
+| `watchdog.sh RUNNER_PID HARD_MIN GRACE_MIN LOG` | At start it schedules `shutdown -h +HARD` (held by systemd-logind, fires even if every process dies). It polls the runner every 30 s. When the runner is gone (queue done, stopped at a failure, killed), it powers off after `GRACE_MIN` minutes (default 10, time to sync). It also powers off itself when the hard limit is reached. |
+| `test_watchdog.sh OUTDIR` | Mac dry-run test (`EI_DRYRUN=1`: "power-off" is logged and the runner tree killed). Rerun it after any change to these files. |
+
+- **Mac dry-run test (2026-12-22, `results/summary/cpouta/watchdog_test_mac.txt`): 8/8 pass.** The scenarios:
+  1. normal completion;
+  2. a failed job stops the queue;
+  3. the per-job limit kills the job;
+  4. the hard limit powers off while a job runs;
+  5. the runner is SIGKILLed;
+  6. a line without a limit is refused;
+  7. a rerun skips finished jobs;
+  8. a start without a limit is refused.
+
+  The real `shutdown`/`systemd-run` path cannot run on the Mac. It is tested first on each new VM type with a
+  2-minute job file and grace 0; the VM must reach SHUTOFF on its own.
+- **Outputs:** `EI_OUT_DIR` defaults to `$EI_ARTIFACTS/cpouta/<jobfile name>`. Each job writes exactly one JSON
+  there, atomically (tmp + `os.replace`). Logs are `$EI_OUT_DIR/logs/<name>.log` (runner) and
+  `watchdog_<name>.log`.
+- **Watching:** `scripts/cpouta/vm.sh 'tail ~/ei_artifacts/cpouta/<name>/logs/<name>.log'`. Attach with
+  `scripts/cpouta/vm.sh -t tmux attach -t <name>`. Cancel a pending shutdown with `sudo shutdown -c`, but only
+  while someone is actively watching.
+- **One scheduled shutdown at a time:** systemd keeps a single scheduled shutdown. The watchdog's hard-limit
+  schedule replaces the boot-time one (§1), and the grace-period power-off replaces the hard-limit one.
+- **Billing caveat:** a shut-off cPouta VM still consumes BU. After every power-off, start the VM if needed, sync
+  (§5), then shelve or delete it (§6). Check the VM state at every session start. Stopping billing automatically
+  from inside the VM would need an OpenStack credential on the VM; this is not set up and would be the user's
+  decision.
+- **Resume:** after a failure or power-off, start the VM and rerun `launch.sh`; finished jobs are skipped.
+- **Metadata:** every output carries host, platform, flavor (from the metadata service), CPU count and torch
+  threads. Results from the Mac (MPS) and from cPouta (Linux CPU) are never mixed in one pre-registered analysis
+  without a record of it.
 
 ## 5. Sync back (`scripts/cpouta/sync_back.sh`)
 - Builds `MANIFEST.sha256` on the VM, rsyncs the outputs and logs to `artifacts/cpouta/<vm>/` on the SSD, and

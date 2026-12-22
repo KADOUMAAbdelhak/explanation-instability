@@ -1,0 +1,11 @@
+2026-12-22T07:15:53Z
+Darwin 25.6.0
+PASS T1: queue completes, both outputs written, power-off after runner end (2s)
+PASS T2: failed job stops the queue (c not run) and triggers power-off (2s)
+PASS T3: per-job limit (3 s) kills the job (exit 124) and triggers power-off (6s)
+PASS T4: hard wall-clock limit (6 s) powers off while the job is still running; job tree killed (6s)
+PASS T5: runner killed with SIGKILL (OOM-like) -> watchdog notices and powers off (1s after kill)
+PASS T6: job line without a per-job limit is refused (FAILED) and powers off
+PASS T7: rerun resumes: finished jobs are skipped
+PASS T8: supervise.sh refuses to start without a hard limit
+TOTAL: 8/8 passed
